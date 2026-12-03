@@ -1,5 +1,8 @@
 # HyperL installation, usage and programming guide
 
+For the standalone CPU release, download the native engine for your system, extract it and run `hyperl-engine processors`. [Install the native engine and run a projection](PUBLIC_NATIVE_ENGINE.md) · [Engine downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1)
+
+
 For the detailed alpha.6 tutorial, Python/C examples and diagrams, read
 [Programming with HyperL](PROGRAMMING_GUIDE.md). See also
 [build/test](BUILD_AND_TEST.md), [troubleshooting](TROUBLESHOOTING.md),

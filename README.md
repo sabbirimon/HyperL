@@ -1,6 +1,4 @@
-# HyperL™
-
-![HyperL™ — Bounded CPU and GPU compute experiments](docs/assets/hyperl-cover.png)
+<h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™</h1>
 
 HyperL explores a common way to describe, validate and eventually execute AI workloads
 across CPUs, GPUs and other accelerators. Its goal is to give developers approachable
@@ -8,6 +6,8 @@ authoring tools and explicit memory, device and numerical contracts, while letti
 qualified native backends use each platform's capabilities.
 
 [Download Studio](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6) · [User guide](docs/USER_GUIDE.md) · [Native engine](https://github.com/sabbirimon/HyperL/tree/feature/native-mlir-engine) · [Validation](docs/VALIDATION.md)
+
+**Native CPU engine 0.2.1.** Run bounded SafeTensors projections from a standalone executable, including FP32 inputs with BF16 weights. [Latest native engine](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Installation and first projection](docs/PUBLIC_NATIVE_ENGINE.md)
 
 ## Start with a working example
 
