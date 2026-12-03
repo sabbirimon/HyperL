@@ -1,15 +1,42 @@
 <h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™</h1>
 
-HyperL explores a common way to describe, validate and eventually execute AI workloads
-across CPUs, GPUs and other accelerators. Its goal is to give developers approachable
-authoring tools and explicit memory, device and numerical contracts, while letting
-qualified native backends use each platform's capabilities.
+HyperL is a standalone compute engine and workbench. Its public native CPU release runs a matrix projection from a local SafeTensors file. The planner accepts a byte budget and worker count. Meshlit is a separate chat application that can use HyperL as a client.
 
-[Download Studio](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6) · [User guide](docs/USER_GUIDE.md) · [Native engine](https://github.com/sabbirimon/HyperL/tree/feature/native-mlir-engine) · [Validation](docs/VALIDATION.md)
+[Native CPU downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Illustrated guide and benchmarks](https://imon.com.bd/hyperl/) · [Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6) · [Validation](docs/VALIDATION.md)
 
-**Native CPU engine 0.2.1.** Run bounded SafeTensors projections from a standalone executable, including FP32 inputs with BF16 weights. [Latest native engine](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Installation and first projection](docs/PUBLIC_NATIVE_ENGINE.md)
+## Run your first CPU projection
 
-## Start with a working example
+1. Download the **0.2.1** ZIP for macOS Apple Silicon, macOS Intel, Windows x64 or Linux x64. Compare its SHA-256 with the matching filename in the release’s `SHA256SUMS.txt`. Use `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. Extract the archive into a writable directory.
+2. Save the [184-byte example fixture](https://imon.com.bd/hyperl/projection-example.safetensors) beside the executable. It contains the FP32 input matrix `x = [[1,2],[3,4]]` and BF16 weights `w = [[2,-1],[0.5,1]]`.
+3. Run the commands below from that directory. The planner and executor receive the same input digest, tensor names, 64 MiB byte budget and one CPU worker.
+
+```sh
+./hyperl-engine --version
+./hyperl-engine processors
+SHA=2b4d4e37035caf306489f019b32f75d6fbaf54bca816258a207336fc65a429d4
+./hyperl-engine plan projection-example.safetensors "$SHA" x w 67108864 1
+./hyperl-engine project projection-example.safetensors "$SHA" x w 67108864 1 result.safetensors
+```
+
+On Windows, use `.\hyperl-engine.exe` and assign the quoted digest to `$SHA`. The first command reports `hyperl-engine 0.2.1`. The plan reports 16 output bytes. Each input row is multiplied by each weight row, so the output matrix is `[[0,2.5],[2,5.5]]`. Use a new output filename for a repeat run. The binary needs no Python installation. [Windows commands and fixture](https://imon.com.bd/hyperl/#start) · [Release contract](docs/PUBLIC_NATIVE_ENGINE.md)
+
+## When to use the native engine
+
+| Application | What to do | Trade-off |
+| --- | --- | --- |
+| Check an export | Pin the input digest and compare a small layer projection with a reference matrix. | This checks that layer and fixture. Overall model quality needs a representative evaluation set. |
+| Fit a memory budget | Run `plan` on the real file and selected tensors before writing a result. | Memory admission and elapsed time answer different questions. Measure both on your target machine. |
+| Reproduce a CPU calculation | Give collaborators the same archive version, weights, tensor names and worker count. | The 0.2.1 archives target four OS/architecture combinations and execute projections on CPU. |
+
+**Performance on one host.** On an Intel Core i9-9880H running macOS 15.8.3, median complete CLI times for square projections of width 16, 64 and 256 were **34.7, 35.4 and 58.2 ms**. The test ran 20 measured calls per size after two warm-ups, with one worker and BF16 identity weights. Timing includes process launch, reading inputs and writing output. Every result matched its FP32 reference byte for byte. [Latency chart and method](https://imon.com.bd/hyperl/#benchmarks) · [Raw samples](https://imon.com.bd/hyperl/benchmark.json) · [Repeat the benchmark](https://imon.com.bd/hyperl/benchmark.py)
+
+### Future applications
+
+- **Model publishing.** An exporter could run reference projections on each converted checkpoint before releasing it. A useful gate would include representative real layers, precision tolerances and test cases for each architecture.
+- **Device placement.** A scheduler could choose between keeping a projection local and splitting it across available processors. It would need measured transfer, execution and recovery costs for each device pair.
+- **Training diagnostics.** A training system could replay selected forward projections to locate where a low-precision export diverges. Full training also needs backward passes, an optimizer and checkpoint management.
+
+## Studio and the classic CLI
 
 **Desktop Studio.** The alpha.6 release includes Linux x64, macOS ARM64 and Windows x64 archives. Download the archive for your system and compare its SHA-256 with the published checksums before extracting it. [Studio downloads and checksums](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6)
 
@@ -28,7 +55,7 @@ On Windows, run `bin\hyperl.bat` in place of `bin/hyperl`. The sample multiplies
 | --- | --- |
 | Write and check a bounded program | Run the CPU reference, inspect memory admission and compare outputs against a known example. [Programming guide](docs/PROGRAMMING_GUIDE.md) |
 | Use HyperL from Python or C | Load the C ABI preview or pass supported arrays through the NumPy and PyTorch bridges. [Library interoperability](docs/LIBRARY_INTEROPERABILITY.md) |
-| Work with model weights | The native engine branch provides the Rust CLI, read-only SafeTensors mapping and CPU or selected wgpu projection. [Native engine contracts](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/NATIVE_ENGINE.md) |
+| Work with model weights | Use the released CPU engine for bounded projections. The experimental native branch also documents selected wgpu paths. [Native engine contracts](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/NATIVE_ENGINE.md) |
 | Split a vector workload | Inspect candidate ranges with `shard-plan`. Use `distributed-run` for authenticated dispatch and checked results. [Distributed execution](docs/DISTRIBUTED_EXECUTION.md) |
 | Evaluate a GPU | Check the exact workload, driver, precision and device already exercised. [Platform qualifications](docs/PLATFORMS.md) |
 | Protect local data | Stream bounded encrypted chunks and verify artifact signatures using your own trusted keys. [Dataset format](docs/DATASET_FORMAT.md) · [Cryptography](docs/CRYPTOGRAPHY.md) |
@@ -42,6 +69,13 @@ Two GPUs in an Intel Mac and one GPU in an Android phone computed different rows
 In a separate CPU experiment, a Samsung phone and a Mac each computed half of a 32,768-element vector. The complete verified run took a median of 180.842 ms over USB and 235.587 ms over Wi-Fi. The local Android reference finished sooner on this workload. [Reproducer and timings](docs/ANDROID_CROSS_PLATFORM_PROBE.md)
 
 ## Build, test and contribute
+
+For the released native engine, use the Rust toolchain from the repository root.
+
+```sh
+cargo build --release --locked --manifest-path engine/Cargo.toml
+cargo test --release --locked --manifest-path engine/Cargo.toml
+```
 
 For the classic workbench on this branch, use the Gradle wrapper. Build and test the C runtime separately with CMake.
 
