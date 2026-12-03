@@ -60,6 +60,26 @@ On Windows, run `bin\hyperl.bat` in place of `bin/hyperl`. The sample multiplies
 | Evaluate a GPU | Check the exact workload, driver, precision and device already exercised. [Platform qualifications](docs/PLATFORMS.md) |
 | Protect local data | Stream bounded encrypted chunks and verify artifact signatures using your own trusted keys. [Dataset format](docs/DATASET_FORMAT.md) · [Cryptography](docs/CRYPTOGRAPHY.md) |
 
+## Hardware support and potential targets
+
+| Hardware | Status | What you can rely on |
+| --- | --- | --- |
+| CPU on macOS, Windows and Linux | Released in 0.2.1 | CPU projection archives for macOS ARM64 and x64, Windows x64 and Linux x64. Each archive has its own executable smoke-test receipt. |
+| Intel UHD 630 + AMD Radeon Pro 560X + Qualcomm Adreno 730 | Measured experiment | Two Metal GPUs and one Android Vulkan GPU computed 86, 85 and 85 rows of one attention projection. Peak absolute error was 1.90 × 10⁻⁶. |
+| Galaxy A20s / Adreno 506 | Measured Android probe | A separate Vulkan qualification runner passed 11 outputs and two expected rejections. The public Android probe has its own build and workload. |
+| NVIDIA CUDA / Tensor Cores, AMD ROCm, Apple GPU / ANE and mobile NPUs | Potential backend work | Each path needs a vendor runtime, operation and precision coverage, a real device run, and measurements that include data movement. |
+| Cloud TPUs, FPGAs, RISC-V and embedded targets | Potential ports | A TPU or FPGA needs a compiler or device bridge. A CPU port needs ABI and numerical checks. No release archive above targets these platforms. |
+
+### Productivity compared with mainstream runtimes
+
+**Where HyperL saves work.** For a reproducible CPU projection, distribute one executable, one digest and the tensor names. A colleague can plan memory and check the same output on another supported OS without writing a kernel or setting up a GPU toolchain.
+
+**When CUDA or a vendor runtime fits.** For sustained dense matrix multiplication on NVIDIA GPUs, cuBLAS provides tuned routines and configurable GEMM algorithms. Apple MLX offers array operations and automatic differentiation for model development. HyperL’s released CPU CLI covers a narrower, file-based projection workflow.
+
+**How to compare fairly.** For developer effort, record clean-install time, steps to the first verified result and code changed for a second platform. For runtime, match matrix sizes, dtypes and numerical tolerances. Report cold end-to-end latency, warmed compute time and transfer costs separately. The published CPU timings contain no matched CUDA run.
+
+[Platform qualification matrix](https://github.com/sabbirimon/HyperL/blob/engine-v0.2.1/docs/PLATFORMS.md) · [Three-GPU experiment](https://github.com/sabbirimon/HyperL/blob/engine-v0.2.1/docs/evidence/intel-amd-adreno-projection-2026-11-24.json) · [NVIDIA cuBLAS](https://docs.nvidia.com/cuda/cublas/) · [Apple MLX](https://ml-explore.github.io/mlx/build/html/index.html)
+
 ## Hardware results
 
 ![256 attention-weight rows distributed across Intel UHD 630, AMD Radeon Pro 560X and Adreno 730 GPUs](docs/assets/projection-row-split.png)
