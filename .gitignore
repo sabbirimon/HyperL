@@ -36,3 +36,6 @@ swift/.build/
 
 # Retired Android probe local SDK settings (old checkouts).
 android/probe/local.properties
+
+# macOS Finder metadata
+.DS_Store
