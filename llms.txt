@@ -7,3 +7,8 @@ Build C, C++20 and optional Goose consumers. Validate graphs, emit accelerator s
 - Product documentation: https://imon.com.bd/hyperl/llms.txt
 - Versioned source: https://github.com/sabbirimon/HyperL/tree/native-sdk-2026.12.14
 - Downloads and checksums: https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14
+
+## HyperL compute SDK roadmap and validation status
+
+- Development roadmap and next-agent handoff: https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md
+- Public roadmap: https://imon.com.bd/hyperl/#roadmap
