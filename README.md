@@ -1,4 +1,9 @@
 
+## HyperL compute SDK roadmap and validation status
+
+Track the native SDK, measured Metal execution, upcoming resident-worker benchmarks and numerical qualification for additional devices. [Roadmap and next-agent handoff](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md) · [Product milestones](https://imon.com.bd/hyperl/#roadmap)
+
+
 ## HyperL native compute SDK for Intel Mac
 
 Build C, C++20 and optional Goose consumers. Validate graphs, emit accelerator source, and reproduce the Metal example on qualified Intel and AMD GPUs.
