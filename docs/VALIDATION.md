@@ -1,5 +1,10 @@
 # Standalone alpha validation
 
+## December SDK evidence
+
+The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.
+
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md) records the translated pointwise add test on physical Intel and AMD GPUs, and the independently profiled ONNX CPU run.
 
 

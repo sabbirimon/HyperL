@@ -1,5 +1,10 @@
 # HyperL documentation index
 
+## Current development index
+
+The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.
+
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md) covers CUDA project migration, portable kernel compilation, vendor SDK requirements and hardware results.
 
 

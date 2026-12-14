@@ -1,5 +1,10 @@
 # HyperL native developer kit
 
+## Upcoming SDK work
+
+The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.
+
+
 The SDK lets a C or C++ application run bounded compute graphs and tensor kernels locally. The Rust engine can run a projection on a named physical adapter. The optional graph compiler emits source for a subset of CUDA C++, HIP C++, OpenCL C, Metal, Vulkan GLSL and C99. Each backend needs a target compiler and device qualification. Existing CUDA applications, PTX, cuBLAS and cuDNN require separate integrations.
 
 ## Run an installed kit

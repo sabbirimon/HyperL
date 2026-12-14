@@ -1,5 +1,10 @@
 # Native performance architecture decision
 
+## Current native implementation
+
+The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.
+
+
 ## Measurement and migration plan · 14 December 2026
 
 The engine already verifies and memory-maps SafeTensors. First measure setup and warm CPU projections separately in the desktop app and CLI. Record output digest, repetitions, worker count and dimensions. Compare a resident transport only after getting a reproducible baseline. Require a matching output and a measured end-to-end gain before selecting a transport or enabling a new kernel by default.

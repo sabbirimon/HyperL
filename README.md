@@ -1,5 +1,10 @@
 # HyperL™
 
+## Native SDK development roadmap
+
+The [HyperL roadmap and next-agent handoff](docs/ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.
+
+
 ![HyperL™ — Bounded CPU and GPU compute experiments](docs/assets/hyperl-cover.png)
 
 HyperL runs bounded tensor workloads on native processors. The standalone Rust engine reads immutable SafeTensors weights through a read-only mapping, plans local work against a byte budget, and executes a dense projection on CPU or a selected wgpu adapter. An optional graph frontend lowers typed operations to StableHLO MLIR for compilation with XLA or IREE.
