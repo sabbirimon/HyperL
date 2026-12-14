@@ -1,0 +1,9 @@
+# HyperL native compute SDK for Intel Mac
+
+## HyperL native compute SDK for Intel Mac
+
+Build C, C++20 and optional Goose consumers. Validate graphs, emit accelerator source, and reproduce the Metal example on qualified Intel and AMD GPUs.
+
+- Product documentation: https://imon.com.bd/hyperl/llms.txt
+- Versioned source: https://github.com/sabbirimon/HyperL/tree/native-sdk-2026.12.14
+- Downloads and checksums: https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14
