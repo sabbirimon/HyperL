@@ -1,18 +1,17 @@
+<h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™ · Native CPU and GPU compute SDK</h1>
 
-## HyperL compute SDK roadmap and validation status
+HyperL is a native compute engine and SDK for tensor workloads. Its Rust engine runs CPU matrix projections from local SafeTensors files, with configurable memory and worker limits. HyperL Studio also supports CUDA source migration. Apple Metal execution has been tested on Intel and AMD GPUs, and AMD ROCm hardware qualification is planned for Linux.
 
-Track the native SDK, measured Metal execution, upcoming resident-worker benchmarks and numerical qualification for additional devices. [Roadmap and next-agent handoff](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md) · [Product milestones](https://imon.com.bd/hyperl/#roadmap)
+## GPU test results and CUDA migration status · 14 December 2026
 
+| Capability | Verified result |
+| --- | --- |
+| **Native SDK and offline Studio** | The extracted Intel Mac SDK ran C, C++20 and Goose examples. Studio generated a reply offline using its bundled CPU model. [SDK and Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14) · [SDK guide](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/NATIVE_SDK.md) |
+| **CUDA sample translated to Metal** | The generated addition kernel produced all 137 expected sums and preserved 55 guard values on both an Intel UHD Graphics 630 and an AMD Radeon Pro 560X. [Packaged Studio audit](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/VALIDATION.md#packaged-studio-audit--14-december-2026) |
+| **AMD ROCm / HIP** | HyperL translated the same CUDA sample to HIP source. Compiling and running it on a supported AMD Linux GPU is the next ROCm milestone. [ROCm qualification plan](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md#amd-rocm-qualification) |
 
-## HyperL native compute SDK for Intel Mac
+**What comes next.** Reproduce the 16, 64 and 256 square projection benchmarks before implementing a persistent worker. Record output hashes and cold and warm timings so the worker can be compared on the same inputs. [Implementation roadmap](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md#start-here-next-session) · [Product guide](https://imon.com.bd/hyperl/)
 
-Build C, C++20 and optional Goose consumers. Validate graphs, emit accelerator source, and reproduce the Metal example on qualified Intel and AMD GPUs.
-
-[December preview release](https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14) · [User guide](https://github.com/sabbirimon/HyperL/blob/native-sdk-2026.12.14/docs/NATIVE_SDK.md) · [Product page](https://imon.com.bd/hyperl/) · [Plain-text project guide](https://imon.com.bd/hyperl/llms.txt)
-
-<h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™</h1>
-
-HyperL is a standalone compute engine and workbench. Its public native CPU release runs a matrix projection from a local SafeTensors file. The planner accepts a byte budget and worker count. Meshlit is a separate chat application that can use HyperL as a client.
 
 [Native CPU downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Illustrated guide and benchmarks](https://imon.com.bd/hyperl/) · [Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6) · [Validation](docs/VALIDATION.md)
 
