@@ -43,7 +43,7 @@ A target in this table names the artifact HyperL can produce. A vendor SDK may a
 
 | Stack | HyperL output | Integration work and primary reference |
 | --- | --- | --- |
-| AMD ROCm / HIP (`rocm`) | hip | Build migrated sources with the ROCm SDK. [Reference](https://rocm.docs.amd.com/projects/HIPIFY/en/latest/) |
+| AMD ROCm / HIP (`rocm`) | hip | Translate today and follow the [ROCm hardware and SDK plan](ARCHITECTURE_AND_ROADMAP.md#amd-rocm-qualification) for execution status. [Reference](https://rocm.docs.amd.com/projects/HIPIFY/en/latest/) |
 | Intel oneAPI / DPC++ (`oneapi`) | sycl | Source migration requires installed c2s or dpct and CUDA headers. [Reference](https://oneapi-src.github.io/SYCLomatic/) |
 | Apple Metal (`metal`) | metal | Pointwise shader, group 0 buffers. See the physical qualification below. [Reference](https://developer.apple.com/metal/) |
 | Apple MLX (`mlx`) | SDK port | Port graph operators to MLX or integrate a Metal custom kernel. [Reference](https://ml-explore.github.io/mlx/build/html/index.html) |
