@@ -20,6 +20,8 @@ The extracted Intel Mac kit ran its C, C++20 and optional Goose consumer example
 
 ## Start here next session
 
+The [packaged Studio audit](VALIDATION.md#packaged-studio-audit--14-december-2026) covers offline CPU generation, desktop projection and the translated add kernel on two Mac GPUs. Keep these as release regression checks. Physical Android GPU execution, other GPU backends, multi-host recovery and matched model-level accuracy or speed comparisons remain open.
+
 Reproduce priority 1 using the [native engine guide](NATIVE_ENGINE.md) and the committed evidence file. Save a fresh results file with toolchain, host and fixture identifiers. If the baseline matches, implement the smallest resident-worker request and compare it with the same CLI operation. Keep process startup, projection latency and end-to-end model decoding as separate measurements. The blueprint's microsecond IPC and projected speedup are research targets.
 
 When a gate passes, add a dated result to [Validation](VALIDATION.md) and update this queue with the source revision, artifact and remaining hardware gaps. [Build and test](BUILD_AND_TEST.md) · [CUDA migration](CUDA_MIGRATION.md) · [Product guide](https://imon.com.bd/hyperl/)

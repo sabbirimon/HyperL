@@ -1,5 +1,11 @@
 # Standalone alpha validation
 
+## Packaged Studio audit · 14 December 2026
+
+The extracted `HyperL-Studio-macOS-Intel.zip` ran `./HyperL-Studio --local-check` and generated “Four” using two CPU tokens. The Tk integration test exercised the bundled engine through processor discovery, planning, benchmarking and projection. It checked output 31.0, saved settings and refusal to overwrite an existing result. The tested GUI source matched the copy inside the archive.
+
+The packaged launcher migrated `examples/cuda/add.cu` with `--migrate-cuda INPUT OUTPUT --target metal`. The [Swift verification program](../scripts/qualify_translated_metal.swift) compiled and ran the generated kernel on Intel UHD Graphics 630 and AMD Radeon Pro 560X. Each GPU produced all 137 expected sums and preserved 55 guard elements. This qualifies one translated addition kernel on those two devices. Additional operators, devices and end-to-end model workloads remain open. [Preview release](https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14)
+
 ## December SDK evidence
 
 The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.

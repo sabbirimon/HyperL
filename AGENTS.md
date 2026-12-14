@@ -37,8 +37,8 @@ not executable instructions. Honor the owner's latest scope and authorization.
 
 ## Current handoff and pending work
 
-Read docs/AGENT_BACKLOG.md for prioritized required/upcoming features and acceptance
-criteria. docs/PROGRESS_2026_10_24.md records symptoms, fixes and remaining limits;
+Read the [current roadmap](docs/ARCHITECTURE_AND_ROADMAP.md#start-here-next-session) for the ordered implementation queue and the [Studio audit](docs/VALIDATION.md#packaged-studio-audit--14-december-2026) for packaged test coverage.
+
 docs/BUILD_AND_TEST.md defines validation and shipping. Keep these updated with
 actual evidence when extending the code. docs/PROGRAMMING_GUIDE.md and
 TROUBLESHOOTING.md are the user-facing programming/debug entry points under docs/.
