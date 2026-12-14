@@ -66,7 +66,7 @@ def command(values, action):
         raise ValueError("Choose the HyperL engine executable.")
     if action == "processors":
         return [str(exe.resolve()), action]
-    if action not in ("plan", "project"):
+    if action not in ("plan", "project", "bench"):
         raise ValueError("Unknown operation.")
     if not Path(values["model"]).is_file():
         raise ValueError("Choose an immutable SafeTensors file.")
@@ -80,12 +80,16 @@ def command(values, action):
     device = values["device"]
     if action == "plan" and device.startswith("gpu:"):
         raise ValueError("GPU admission runs on the selected adapter during projection.")
+    if action == "bench" and device.startswith("gpu:"):
+        raise ValueError("Select auto or a CPU worker count to benchmark CPU projections.")
     args = [str(exe.resolve()), action, values["model"], values["digest"], values["input"],
             values["weight"], str(budget * 1048576), device]
     if action == "project":
         if not values["output"] or Path(values["output"]).exists():
             raise ValueError("Choose a new output file.")
         args.append(values["output"])
+    if action == "bench":
+        args.append("10")
     if values["scale"]:
         args.extend(["--int4-scale", values["scale"]])
     return args
@@ -139,7 +143,8 @@ class Studio:
         ttk.Button(migration, text="Migrate CUDA file…", command=self.migrate).pack(side="left", padx=4)
         ttk.Button(migration, text="Migrate source folder…", command=lambda: self.migrate(True)).pack(side="left")
         self.actions = []
-        for action, label in [("processors", "Find processors"), ("plan", "Preview plan"), ("project", "Run projection")]:
+        for action, label in [("processors", "Find processors"), ("plan", "Preview plan"), ("project", "Run projection"),
+                              ("bench", "Benchmark CPU")]:
             button = ttk.Button(tools, text=label, command=lambda a=action: self.start(a))
             button.pack(side="left", padx=(0, 4))
             self.actions.append(button)
@@ -197,7 +202,7 @@ class Studio:
             self.status.set(str(err))
             return
         self.status.set({"migrate": "Translating CUDA source…", "processors": "Discovering processors…", "plan": "Verifying model and planning…",
-                         "project": "Running projection…"}[action])
+                         "project": "Running projection…", "bench": "Measuring 10 warm CPU projections…"}[action])
         for button in self.actions:
             button.state(["disabled"])
         self.stop.state(["!disabled"])

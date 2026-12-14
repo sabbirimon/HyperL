@@ -1,5 +1,11 @@
 # Native performance architecture decision
 
+## Measurement and migration plan · 14 December 2026
+
+The engine already verifies and memory-maps SafeTensors. First measure setup and warm CPU projections separately in the desktop app and CLI. Record output digest, repetitions, worker count and dimensions. Compare a resident transport only after getting a reproducible baseline. Require a matching output and a measured end-to-end gain before selecting a transport or enabling a new kernel by default.
+
+The private LittleBit and LittleBit‑2 conversion and projection paths use packed factors and scales. Preserve their held-out quality and packed-reference tests during native integration. Qualify thermals, actual device memory and bidirectional link throughput before scheduling across phones. The proposed daemon, speculative decode and model-wide cross-device parity remain open.
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md)
 
 
@@ -59,3 +65,7 @@ Primary engineering references: [LLVM target-independent code generation](https:
 [Rust performance/ownership design](https://rust-lang.org/),
 [Qt licensing by module](https://doc.qt.io/qt-6/licensing.html).
 These explain mechanisms/options; they are not evidence of HyperL performance.
+
+### December host measurements
+
+On this Intel Mac the 256 × 256 single-worker projection took **19.25 ms** at the warm median. A fresh CLI process verifying, computing and publishing the same result took **55.06 ms** at the median. Both paths produced the same digest. The gap gives a reason to prototype prepared sessions. Shared-memory IPC and full-model decoding require their own measurements. The smaller two fixtures, tail latencies, model hashes and concurrent-build conditions are recorded in the [SDK measurement receipt](evidence/native-sdk-intel-macos-2026-12-14.json).

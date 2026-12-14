@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(HyperL VERSION 0.1.0 LANGUAGES C)
 include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 option(HYPERL_WARNINGS_AS_ERRORS "Reject native compiler warnings" ON)
 option(HYPERL_SANITIZERS "Build portable C contract with ASan and UBSan" OFF)
 option(HYPERL_BENCHMARK_REFERENCE "Build explicitly invoked preallocated CPU baseline" OFF)
@@ -79,6 +80,16 @@ install(TARGETS hyperl_cpu hyperl_cpu_runtime EXPORT HyperLTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES native/include/hyperl.h native/include/hyperl_contract.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+set(hyperl_cmake_dir "${CMAKE_INSTALL_LIBDIR}/cmake/HyperL")
+configure_package_config_file(cmake/HyperLConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/HyperLConfig.cmake" INSTALL_DESTINATION "${hyperl_cmake_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/HyperLConfigVersion.cmake"
+  VERSION "${PROJECT_VERSION}" COMPATIBILITY ExactVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/HyperLConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/HyperLConfigVersion.cmake" DESTINATION "${hyperl_cmake_dir}")
+if(TARGET hyperl_metal)
+  install(TARGETS hyperl_metal RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 install(EXPORT HyperLTargets FILE HyperLTargets.cmake NAMESPACE HyperL:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/HyperL)
 
 # Separate ABI for verified storage erasures; existing CPU numerical ABI is unchanged.
@@ -134,7 +145,10 @@ if(UNIX AND NOT APPLE)
   target_link_libraries(hyperl_engine PRIVATE m)
   target_link_libraries(hyperl_engine_static PUBLIC m)
 endif()
-install(TARGETS hyperl_engine hyperl_engine_static)
+install(TARGETS hyperl_engine hyperl_engine_static EXPORT HyperLTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES native/include/hyperl.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(HYPERL_SANITIZERS)
   foreach(target IN ITEMS hyperl_engine hyperl_engine_static hyperl_engine_test)

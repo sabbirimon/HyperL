@@ -47,6 +47,10 @@ class StudioTest(unittest.TestCase):
 
             self.assertIn("logical_processors=", run("processors"))
             self.assertIn("workers=1", run("plan"))
+            metrics = dict(field.split("=", 1) for field in run("bench").split())
+            self.assertEqual(metrics["repetitions"], "10")
+            self.assertGreaterEqual(float(metrics["p95_ms"]), float(metrics["median_ms"]))
+            self.assertEqual(metrics["output_sha256"], hashlib.sha256(struct.pack("<f", 31)).hexdigest())
             self.assertFalse(output.exists())
             panel.fields["device"].set("invalid")
             self.assertNotIn("workers=", run("plan"))

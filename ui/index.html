@@ -13,18 +13,18 @@
     <div class="brand">
       <div class="logo-badge">HL</div>
       <h1>HyperL Studio</h1>
-      <span>v0.2.0-native-edge</span>
+      <span>Design preview</span>
     </div>
 
     <div class="device-picker">
       <label for="device-select" style="font-size: 12px; color: var(--text-muted);">Compute Backend:</label>
-      <select id="device-select">
+      <select disabled id="device-select">
         <option value="cpu" selected>⚡ CPU SIMD (AVX2 / ARM NEON)</option>
         <option value="metal">🍎 Apple Metal (Unified Memory)</option>
         <option value="vulkan">🌋 Vulkan 1.2 Compute (SPIR-V)</option>
         <option value="webgpu">🌐 WebGPU (WGSL In-Browser)</option>
       </select>
-      <select id="threads-select">
+      <select disabled id="threads-select">
         <option value="1">1 Thread</option>
         <option value="2">2 Threads</option>
         <option value="4" selected>4 Threads</option>
@@ -38,7 +38,7 @@
     <!-- Left Sidebar: Models & Configuration -->
     <aside class="sidebar">
       <div>
-        <div class="section-title">Selected Model</div>
+        <div class="section-title">Example models</div>
         <div class="model-list">
           <div class="model-item active" data-model="qwen-0.5b">
             <div class="name">Qwen 2.5 0.5B Instruct</div>
@@ -76,13 +76,13 @@
         <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4; margin-bottom: 10px;">
           Directly memory-maps (.gguf) files without background servers or helper daemons.
         </p>
-        <button id="btn-browse-model" style="width: 100%; padding: 8px; background: rgba(255,255,255,0.06); border: 1px dashed var(--accent-cyan); color: var(--accent-cyan); border-radius: 6px; cursor: pointer; font-weight: 600;">
+        <button disabled id="btn-browse-model" style="width: 100%; padding: 8px; background: rgba(255,255,255,0.06); border: 1px dashed var(--accent-cyan); color: var(--accent-cyan); border-radius: 6px; cursor: pointer; font-weight: 600;">
           + Open Custom GGUF File
         </button>
       </div>
 
       <div class="card">
-        <div class="section-title">Engine Configuration</div>
+        <div class="section-title">Example configuration</div>
         <div style="font-size: 12px; display: flex; flex-direction: column; gap: 8px;">
           <div style="display: flex; justify-content: space-between;">
             <span style="color: var(--text-muted);">Memory Arena:</span>
@@ -108,34 +108,32 @@
     <main class="chat-workspace">
       <div class="chat-history" id="chat-history">
         <div class="msg assistant">
-          <strong>HyperL Engine Ready.</strong><br>
-          Native SIMD kernels loaded with zero cold-startup latency (< 1ms). Model weights are mapped directly from disk using <code>mmap</code> with zero dynamic heap allocations during generation.
-          <pre>Loaded: Qwen 2.5 0.5B Instruct (Q4_0 Block Quantized)
-Context: 2,048 | Threads: 4 | SIMD: AVX2/NEON Active</pre>
-          Try asking a question to see real-time token throughput and memory residency telemetry.
+          <strong>Open desktop Studio to run a model.</strong>
+          <p>This HTML preview shows the proposed controls. Launch <code>python studio/hyperl_studio.py</code> from the checkout to select the engine, run a projection and inspect its output.</p>
+          <a href="../README.md">Desktop setup and downloads</a>
         </div>
       </div>
 
       <!-- User Prompt Bar -->
       <div class="input-area">
-        <textarea id="prompt-input" placeholder="Type your instruction or prompt... (e.g. 'Explain how memory-aware inference works on consumer hardware')"></textarea>
-        <button class="btn-generate" id="btn-generate">Generate ⚡</button>
+        <textarea disabled id="prompt-input" placeholder="Type your instruction or prompt... (e.g. 'Explain how memory-aware inference works on consumer hardware')"></textarea>
+        <button disabled class="btn-generate" id="btn-generate">Generate ⚡</button>
       </div>
     </main>
 
     <!-- Right Sidebar: Live Hardware & Memory Telemetry -->
     <aside class="telemetry">
       <div>
-        <div class="section-title">Live Inference Telemetry</div>
+        <div class="section-title">Inference telemetry · offline</div>
         <div class="metric-grid">
           <div class="metric-box">
             <div class="label">Decode Throughput</div>
-            <div class="metric-val" id="val-tps">464.9</div>
+            <div class="metric-val" id="val-tps">—</div>
             <div style="font-size: 10px; color: var(--text-muted);">tokens / sec</div>
           </div>
           <div class="metric-box">
             <div class="label">Time to First Token</div>
-            <div class="metric-val" id="val-ttft" style="color: var(--accent-emerald);">1.2</div>
+            <div class="metric-val" id="val-ttft" style="color: var(--accent-emerald);">—</div>
             <div style="font-size: 10px; color: var(--text-muted);">milliseconds</div>
           </div>
         </div>
@@ -147,17 +145,17 @@ Context: 2,048 | Threads: 4 | SIMD: AVX2/NEON Active</pre>
           <div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">Model Weights (mmap):</span>
-              <span style="font-family: var(--font-mono);" id="val-mem-weights">384 MB</span>
+              <span style="font-family: var(--font-mono);" id="val-mem-weights">—</span>
             </div>
-            <div class="gauge-bar"><div class="gauge-fill" style="width: 25%;"></div></div>
+            <div class="gauge-bar"><div class="gauge-fill" style="width: 0%;"></div></div>
           </div>
 
           <div>
             <div style="display: flex; justify-content: space-between;">
               <span style="color: var(--text-muted);">KV Cache Paged Pool:</span>
-              <span style="font-family: var(--font-mono);" id="val-mem-kv">24 MB</span>
+              <span style="font-family: var(--font-mono);" id="val-mem-kv">—</span>
             </div>
-            <div class="gauge-bar"><div class="gauge-fill" style="width: 15%; background: var(--accent-purple);"></div></div>
+            <div class="gauge-bar"><div class="gauge-fill" style="width: 0%; background: var(--accent-purple);"></div></div>
           </div>
 
           <div>
@@ -165,47 +163,24 @@ Context: 2,048 | Threads: 4 | SIMD: AVX2/NEON Active</pre>
               <span style="color: var(--text-muted);">Scratch Arena (Zero-Malloc):</span>
               <span style="font-family: var(--font-mono); color: var(--accent-cyan);">2.5 MB</span>
             </div>
-            <div class="gauge-bar"><div class="gauge-fill" style="width: 4%; background: var(--accent-cyan);"></div></div>
+            <div class="gauge-bar"><div class="gauge-fill" style="width: 0%; background: var(--accent-cyan);"></div></div>
           </div>
 
           <div style="border-top: 1px solid var(--border-color); padding-top: 8px; display: flex; justify-content: space-between;">
             <span style="font-weight: 700;">Total Engine RSS:</span>
-            <span style="font-family: var(--font-mono); font-weight: 800; color: var(--accent-cyan);" id="val-mem-rss">31.1 MB</span>
+            <span style="font-family: var(--font-mono); font-weight: 800; color: var(--accent-cyan);" id="val-mem-rss">—</span>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div class="section-title">Public Benchmark Matrix</div>
-        <div style="font-size: 11px; color: var(--text-muted); line-height: 1.5;">
-          <table style="width: 100%; border-collapse: collapse; margin-top: 6px;">
-            <tr style="border-bottom: 1px solid var(--border-color); text-align: left;">
-              <th style="padding: 4px 0;">Runtime</th>
-              <th style="padding: 4px 0;">Decode</th>
-              <th style="padding: 4px 0;">RSS</th>
-            </tr>
-            <tr style="color: var(--accent-cyan); font-weight: 700;">
-              <td style="padding: 4px 0;">HyperL</td>
-              <td>465 t/s</td>
-              <td>31 MB</td>
-            </tr>
-            <tr>
-              <td style="padding: 4px 0;">llama.cpp</td>
-              <td>502 t/s</td>
-              <td>42 MB</td>
-            </tr>
-            <tr>
-              <td style="padding: 4px 0;">ONNX Runtime</td>
-              <td>395 t/s</td>
-              <td>65 MB</td>
-            </tr>
-          </table>
-        </div>
+        <div class="section-title">Recorded measurements</div>
+        <p>The published projection test splits one tensor across Intel, AMD and Adreno GPUs. Its report includes the row counts, timings and error against a reference.</p>
+        <a href="../docs/evidence/intel-amd-adreno-projection-2026-11-24.json">Read the projection measurements</a>
       </div>
     </aside>
 
   </div>
 
-  <script src="app.js"></script>
 </body>
 </html>

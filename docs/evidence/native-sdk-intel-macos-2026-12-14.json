@@ -1,0 +1,115 @@
+{
+  "gpu": [
+    {
+      "execution": {
+        "format": "hyperl-metal-result/1",
+        "device": "Intel(R) UHD Graphics 630",
+        "submitAndWaitMs": 13.750516,
+        "compileMs": 113.742376,
+        "gpuMs": 0.01750000228639692,
+        "gpuCompletionConfirmed": true,
+        "storageMode": "shared"
+      },
+      "values": [
+        0.0,
+        6.0,
+        12.0
+      ]
+    },
+    {
+      "execution": {
+        "format": "hyperl-metal-result/1",
+        "device": "AMD Radeon Pro 560X",
+        "submitAndWaitMs": 1.168494,
+        "compileMs": 747.480481,
+        "gpuMs": 0.11647999781416728,
+        "gpuCompletionConfirmed": true,
+        "storageMode": "managed"
+      },
+      "values": [
+        0.0,
+        6.0,
+        12.0
+      ]
+    }
+  ],
+  "benchmarks": [
+    {
+      "input_sha256": "a446b6c359032d2a54d1d948c8ae4785c0aa2eee6dbe55ac3c9a036b89290aed",
+      "warm": {
+        "backend": "cpu",
+        "workers": "1",
+        "rows": "16",
+        "columns": "16",
+        "repetitions": "10",
+        "setup_ms": "0.160177",
+        "median_ms": "0.006160",
+        "p95_ms": "0.006314",
+        "output_bytes": "1024",
+        "output_sha256": "ea199247ec02b44eeddf453793aa4c0b33cb55cc669520cbc0a4042e69aa12f9"
+      },
+      "cold_cli_ms": [
+        50.424342,
+        50.893457,
+        40.943617,
+        35.631443,
+        39.758455
+      ],
+      "cold_median_ms": 40.943617
+    },
+    {
+      "input_sha256": "d7a9261e7b0a4ee51c2e1a868413497c51ac9fde5d044f7e5779a90e00d34b56",
+      "warm": {
+        "backend": "cpu",
+        "workers": "1",
+        "rows": "64",
+        "columns": "64",
+        "repetitions": "10",
+        "setup_ms": "0.319128",
+        "median_ms": "0.280901",
+        "p95_ms": "0.430958",
+        "output_bytes": "16384",
+        "output_sha256": "823a9822fea07ce3589b72e2f300312f34b910c85fcc58e2072db8485d92501c"
+      },
+      "cold_cli_ms": [
+        33.398316,
+        40.997586,
+        40.369538,
+        39.633953,
+        34.023893
+      ],
+      "cold_median_ms": 39.633953
+    },
+    {
+      "input_sha256": "1e16e3f7e3d3d1f3e0adb1946f65e4a2f7ce4ba2b63ea9d7fd116253139943f4",
+      "warm": {
+        "backend": "cpu",
+        "workers": "1",
+        "rows": "256",
+        "columns": "256",
+        "repetitions": "10",
+        "setup_ms": "3.219443",
+        "median_ms": "19.246228",
+        "p95_ms": "21.820328",
+        "output_bytes": "262144",
+        "output_sha256": "aa2ddf208d35d15015f05bb6c6a03c0525856dd510172556968fd71455b74d3a"
+      },
+      "cold_cli_ms": [
+        60.658042,
+        60.702849,
+        54.135505,
+        54.101078,
+        55.05905
+      ],
+      "cold_median_ms": 55.05905
+    }
+  ],
+  "benchmark_scope": "Single CPU worker, 10 warm measured runs after warmup, 5 fresh-process CLI runs including publication. Other builds shared this host.",
+  "date": "2026-12-14",
+  "source_base": "76f9739 + local native SDK changes",
+  "os": "15.8.3",
+  "architecture": "x86_64",
+  "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+  "goose_version": "goose v2026.5 (runtime e5a0f153665a)",
+  "fixture": "Square row-major FP32 X and W; both arrays use ((index % 7) - 3) / 8. SHA-256 binds the complete SafeTensors file. Five CLI outputs per shape matched the warm result digest."
+}

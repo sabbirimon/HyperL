@@ -1,5 +1,20 @@
 # Build, test and package HyperL
 
+See the [native SDK guide](NATIVE_SDK.md) for the installable developer kit, compiler targets and optional Goose example.
+
+## Native engine and desktop baseline · 14 December 2026
+
+From the repository root, build the executable that the desktop application launches.
+
+```sh
+cargo build --release --locked --features gpu --manifest-path engine/Cargo.toml
+cargo test --locked --features gpu --manifest-path engine/Cargo.toml
+HYPERL_ENGINE="$PWD/engine/target/release/hyperl-engine" python3 -m unittest discover -s studio -p 'test_*.py'
+python3 studio/hyperl_studio.py
+```
+
+The Tk integration test needs Tk and a desktop session. GPU adapter enumeration and physical projection execution are distinct checks. See the [measurement plan](NATIVE_PERFORMANCE_ARCHITECTURE.md).
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md) includes target-specific qualification commands. Run `python scripts/test_cuda_migrate.py` for translator regression tests.
 
 

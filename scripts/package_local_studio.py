@@ -1,4 +1,5 @@
 """Assemble and verify the desktop archive from pinned local build inputs."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -11,12 +12,17 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "studio"))
+sys.path.insert(0, str(ROOT / "python/hyperl"))
 from local_inference import MODEL, MODEL_SHA
 from llm import LLAMA_REVISION, file_digest
 
 
 def main():
-    source = ROOT / "build/llama-src"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--llama-source", type=Path, default=ROOT / "build/llama-src")
+    parser.add_argument("--starter-model", type=Path, help="Use an existing copy of the pinned GGUF")
+    args = parser.parse_args()
+    source = args.llama_source.resolve()
     if subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True).strip() != LLAMA_REVISION:
         raise ValueError("Unexpected llama.cpp revision")
     native = ROOT / "build/desktop-llama"
@@ -36,8 +42,11 @@ def main():
         stage = Path(temp)
         model = stage / MODEL
         url = "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/"
-        subprocess.run(["curl", "--fail", "--location", "--retry", "3", "--max-time", "1800",
-                        "--max-filesize", "491400032", "--output", model, url + MODEL], check=True)
+        if args.starter_model:
+            shutil.copyfile(args.starter_model, model)
+        else:
+            subprocess.run(["curl", "--fail", "--location", "--retry", "3", "--max-time", "1800",
+                            "--max-filesize", "491400032", "--output", model, url + MODEL], check=True)
         if model.stat().st_size != 491400032 or file_digest(model) != MODEL_SHA:
             raise ValueError("Unexpected starter model")
         subprocess.run(["curl", "--fail", "--location", "--output", stage / "Qwen-LICENSE", url + "LICENSE"], check=True)

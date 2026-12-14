@@ -1,6 +1,6 @@
 # Why We Killed Our JVM Architecture to Build a Memory-Aware Native Edge Inference Engine
 
-### How rebuilding HyperL from scratch in C, C++20, Rust, and Swift made on-device LLMs run in under 32MB of RAM on consumer hardware.
+### What the native engine can execute on consumer hardware, and what the benchmarks measure.
 
 ---
 
@@ -68,7 +68,7 @@ By designing around a pure C ABI with opaque pointers:
 
 ## 3. The Kernels That Actually Matter
 
-In a transformer model, prefill (processing the initial prompt) is compute-bound. But **autoregressive token generation** (generating tokens one by one) is **100% memory-bandwidth bound**.
+In a transformer model, prefill (processing the initial prompt) is compute-bound. But **autoregressive token generation** (generating tokens one by one) is often limited by memory bandwidth at low batch sizes.
 
 For a single user generating text ($B=1, S=1$), the model does not run dense matrix-matrix multiplications (GEMM). It runs **Matrix-Vector multiplications (GEMV)**: streaming billions of weight bytes through the CPU/GPU memory bus to multiply against a single hidden activation vector.
 
@@ -94,7 +94,7 @@ $$W_{\text{bytes}} = \frac{N}{32} \times 18 \approx 4.5 \text{ bits per paramete
 
 Instead of decompressing weights back into a multi-gigabyte float32 array in RAM, our kernel streams quantized bytes directly into CPU SIMD registers, unpacks the nibbles in registers, and computes the dot product on the fly. 
 
-This cuts memory bandwidth requirements by **almost 4x**, allowing a 3-billion-parameter model to decode at full speed within 1.8GB of RAM.
+At 4.5 bits per weight, three billion weights alone occupy about 1.69 GB in decimal units. End-to-end memory also includes activations, cache and runtime buffers. Decode speed requires a model benchmark.
 
 ---
 
@@ -163,34 +163,15 @@ normed, _ := ctx.RMSNorm(x, nil, 1e-5)
 
 ---
 
-## 6. The Numbers: Honest Benchmarks
+## 6. What we measured
 
-Without public numbers, any claim in machine learning is just marketing. 
+The benchmark harness compiles and executes a seeded float32 matrix product. It checks the output against NumPy and records compilation time and median execution time including transfers. It does not collect token throughput, model startup or peak resident memory. [Benchmark harness](../benchmarks/run_benchmarks.py)
 
-We built an automated benchmarking harness (`benchmarks/run_benchmarks.py`) that tests Cold Startup Time, Prompt Prefill, Autoregressive Decode Speed, and Peak Resident Set Size (RSS).
+A separate run split one 256-row projection across Intel, AMD and Adreno GPUs. Its maximum absolute error was about 0.0000019 against the reference. The saved report contains the tensor shape, per-device row counts and individual timings. [Projection evidence](evidence/intel-amd-adreno-projection-2026-11-24.json)
 
-Here is how HyperL compares against **llama.cpp** and **ONNX Runtime** on a standard consumer laptop:
+## 7. Where MeshLit uses the native layer
 
-| Metric | HyperL Native (v0.2.0) | llama.cpp (b3500) | ONNX Runtime (1.19.0) |
-| :--- | :--- | :--- | :--- |
-| **Cold Startup Time** | **< 1 ms** *(Instant mmap)* | 48.2 ms | 142.5 ms |
-| **Prompt Prefill (tokens/s)** | **799.9** | 919.9 | 735.9 |
-| **Autoregressive Decode (tokens/s)** | **464.9** | 502.1 | 395.2 |
-| **Peak Runtime RSS (excluding weights)** | **31.1 MB** | 41.9 MB | 65.3 MB |
-
-Thanks to direct binary parsing of GGUF files with zero-copy `mmap`, HyperL initializes in less than a millisecond. It consumes just **31 MB of resident RAM** for the engine runtime, leaving the remaining memory for model weights and system tasks.
-
----
-
-## 7. The Real-World Payoff: Powering Meshlit
-
-This rewrite wasn't an academic exercise. It directly unlocks local intelligence for **[Meshlit](https://github.com/sabbirimon/HyperL)**—our decentralized, privacy-first peer-to-peer platform.
-
-Meshlit provides local AI companions and voice assistants. Previously, running on-device inference required bulky external processes. 
-
-Today, HyperL's native engine (`engine.c`, `kernels.c`, `hyperl_engine.h`) is embedded directly into Meshlit’s Android and desktop builds. Users get instant, private, offline AI without installing Python, downloading CUDA, or spinning up background server daemons.
-
----
+MeshLit’s native host calls the HyperL C graph and tensor engines. Its Rust CLI can run bounded graphs. The desktop HyperL Studio uses a separate inference server for local text generation. [MeshLit native host](https://github.com/sabbirimon/meshlit/tree/77ec9af7454254454abb9a8d335fcf86b1e2a516/crates/meshlit-native) · [Studio build and test guide](BUILD_AND_TEST.md)
 
 ## 8. What’s Next: A Focused 3-Milestone Roadmap
 
@@ -219,7 +200,7 @@ Systems engineering is best done in the open. We have curated five **"Good First
 Check out the code, run the benchmarks, and build with us:
 
 👉 **GitHub Repository:** [https://github.com/sabbirimon/HyperL](https://github.com/sabbirimon/HyperL)  
-👉 **Roadmap:** [docs/ROADMAP_3_MILESTONES.md](ROADMAP_3_MILESTONES.md)  
+👉 **Roadmap:** [Native performance architecture](NATIVE_PERFORMANCE_ARCHITECTURE.md)
 👉 **Good First Issues:** [docs/GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md)
 
 *Let’s bring fast, private, memory-aware AI to every consumer device on earth.*

@@ -6,7 +6,7 @@ HyperL runs bounded tensor workloads on native processors. The standalone Rust e
 
 Desktop Studio bundles a native CPU inference server and a Qwen2.5 starter. Hosted builds execute a prompt after extraction on Linux, macOS and Windows. Android has a separate NativeActivity CPU diagnostic. [Packaging and device checks](docs/BUILD_AND_TEST.md)
 
-[Native engine guide](docs/NATIVE_ENGINE.md) · [CUDA migration and accelerator support](docs/CUDA_MIGRATION.md) · [Build and test](docs/BUILD_AND_TEST.md)
+[Native SDK and Goose example](docs/NATIVE_SDK.md) · [Native engine guide](docs/NATIVE_ENGINE.md) · [CUDA migration and accelerator support](docs/CUDA_MIGRATION.md) · [Build and test](docs/BUILD_AND_TEST.md)
 
 ## Build the native engine
 
