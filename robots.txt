@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://imon.com.bd/sitemap.xml
+
+# Project guide for agents: https://imon.com.bd/hyperl/llms.txt

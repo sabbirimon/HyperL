@@ -1,3 +1,10 @@
+
+## HyperL native compute SDK for Intel Mac
+
+Build C, C++20 and optional Goose consumers. Validate graphs, emit accelerator source, and reproduce the Metal example on qualified Intel and AMD GPUs.
+
+[December preview release](https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14) · [User guide](https://github.com/sabbirimon/HyperL/blob/native-sdk-2026.12.14/docs/NATIVE_SDK.md) · [Product page](https://imon.com.bd/hyperl/) · [Plain-text project guide](https://imon.com.bd/hyperl/llms.txt)
+
 <h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™</h1>
 
 HyperL is a standalone compute engine and workbench. Its public native CPU release runs a matrix projection from a local SafeTensors file. The planner accepts a byte budget and worker count. Meshlit is a separate chat application that can use HyperL as a client.
