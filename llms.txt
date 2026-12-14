@@ -1,0 +1,9 @@
+# HyperL native compute SDK, Metal graph execution and benchmarks
+
+Build C and C++ applications with the HyperL native SDK. Explore Goose extensions, verified Metal execution, graph compiler targets and reproducible CPU benchmarks.
+
+- Product guide: https://imon.com.bd/hyperl/
+- Source: https://github.com/sabbirimon/HyperL/tree/native-sdk-2026.12.14
+- Release assets and checksums: https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14
+- The included Intel Mac SDK was exercised on Intel UHD Graphics 630 and AMD Radeon Pro 560X. Other source-emission targets require separate backend qualification.
+- SDK guide: https://github.com/sabbirimon/HyperL/blob/native-sdk-2026.12.14/docs/NATIVE_SDK.md

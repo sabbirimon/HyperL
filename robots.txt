@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /build/
+Disallow: /target/
+
+Sitemap: https://imon.com.bd/sitemap.xml
+# https://imon.com.bd/hyperl/llms.txt
