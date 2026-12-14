@@ -1,8 +1,8 @@
-<h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™</h1>
+<h1><img src="docs/assets/hyperl-logo.svg" alt="" width="58" height="58" align="absmiddle"> HyperL™ · Native CPU and GPU compute SDK</h1>
 
-HyperL is a standalone compute engine and workbench. Its public native CPU release runs a matrix projection from a local SafeTensors file. The planner accepts a byte budget and worker count. Meshlit is a separate chat application that can use HyperL as a client.
+HyperL is a native compute engine and SDK for tensor workloads. Its Rust engine runs CPU matrix projections from local SafeTensors files, with configurable memory and worker limits. HyperL Studio also supports CUDA source migration. Apple Metal execution has been tested on Intel and AMD GPUs, and AMD ROCm hardware qualification is planned for Linux.
 
-## December SDK preview · 14 December 2026
+## GPU test results and CUDA migration status · 14 December 2026
 
 | Capability | Verified result |
 | --- | --- |
