@@ -2,6 +2,15 @@
 
 HyperL is a native compute engine and SDK for tensor workloads. Its Rust engine runs CPU matrix projections from local SafeTensors files, with configurable memory and worker limits. HyperL Studio also supports CUDA source migration. Apple Metal execution has been tested on Intel and AMD GPUs, and AMD ROCm hardware qualification is planned for Linux.
 
+## Download HyperL Studio · 16 December 2026
+
+**[Windows x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Windows-X64.zip) · [Linux x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Linux-X64.zip) · [Mac · Apple silicon](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-ARM64.zip) · [Mac · Intel](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-Intel.zip)**
+
+Extract the entire ZIP. Start **HyperL-Studio.exe** on Windows or **./HyperL-Studio** on Linux and macOS. The native engine, Qwen model and CPU inference server work offline. Run `--local-check` to test generation. The separate C/C++ SDK archive targets Intel macOS.
+
+[Release notes and other platforms](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [SHA-256 checksums](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/SHA256SUMS.txt)  
+These portable desktop builds have no publisher signature or Apple notarization. Earlier preview and extension instructions below apply to their listed versions.
+
 ## GPU test results and CUDA migration status · 14 December 2026
 
 | Capability | Verified result |
