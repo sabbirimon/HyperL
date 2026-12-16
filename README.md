@@ -11,6 +11,10 @@ Extract the entire ZIP. Start **HyperL-Studio.exe** on Windows or **./HyperL-Stu
 [Release notes and other platforms](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [SHA-256 checksums](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/SHA256SUMS.txt)  
 These portable desktop builds have no publisher signature or Apple notarization. Earlier preview and extension instructions below apply to their listed versions.
 
+## HyperL GPU benchmarks on macOS and Android
+
+[Read the CPU, Metal and Vulkan results](https://github.com/sabbirimon/HyperL/blob/a79acab846fa7ecee97a66c3090bf355ba28e5b5/docs/R7_MAC_QUALIFICATION.md). The development engine reuses GPU resources and measures the setup cost before recommending a device. All five Mac and SHARP AQUOS R7 split projections matched the reference. The Mac alone finished this small workload sooner. These results cover preview source after the downloads above.
+
 ## GPU test results and CUDA migration status · 14 December 2026
 
 | Capability | Verified result |
