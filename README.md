@@ -9,6 +9,10 @@ Extract the entire ZIP. Start **HyperL-Studio.exe** on Windows or **./HyperL-Stu
 [Release notes and other platforms](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [SHA-256 checksums](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/SHA256SUMS.txt)
 These portable desktop builds have no publisher signature or Apple notarization. Earlier preview and extension instructions below apply to their listed versions.
 
+
+
+[Mac and AQUOS R7 results](docs/R7_MAC_QUALIFICATION.md) cover reusable Metal and Vulkan projections, CPU comparisons and five verified USB split jobs. The 256-square job finished sooner on the Mac alone. These changes are in source after Studio 2026.12.16.
+
 ## Native SDK development roadmap
 
 The [HyperL roadmap and next-agent handoff](docs/ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.

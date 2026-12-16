@@ -1,0 +1,101 @@
+{
+  "model": "A202SH",
+  "android": "14",
+  "soc": "SM8450",
+  "host_engine": "27763aa24256937e04d34af50a7d606f442b10f88abccb10ce454a02658c2f12",
+  "phone_engine": "0540bedfa9e9edc7df7d67fbc55e6f9415c693499095b98a81d7c4aeb6fbb952",
+  "transport": "USB ADB",
+  "runs": 20,
+  "fixtures": [
+    {
+      "size": 16,
+      "file_sha256": "eae487fb3d37ca64c87246640277a8a49b7d867b0cdfe63dd87cb6db1210ab36",
+      "output_sha256": "6eca8706b9f40430c3e491ed1722abf66a2a7bcb69dca467c882e0bd50de9d11",
+      "results": [
+        {
+          "device": "auto",
+          "workers": 1,
+          "setup_ms": 0.294479,
+          "median_ms": 0.002187,
+          "p95_ms": 0.00224,
+          "adb_bench_ms": 171.325
+        },
+        {
+          "device": "gpu:Vulkan/Adreno (TM) 730",
+          "workers": 0,
+          "setup_ms": 289.354271,
+          "median_ms": 0.272708,
+          "p95_ms": 0.854584,
+          "adb_bench_ms": 512.059
+        }
+      ]
+    },
+    {
+      "size": 64,
+      "file_sha256": "a412faf922deec3f044f3d258e7d0fa43df5d412247dc27c891413ca93c93b2f",
+      "output_sha256": "11268892f87d240b039bd51e921b4e5d26dc14ed099f3f38de81edac0d52b162",
+      "results": [
+        {
+          "device": "auto",
+          "workers": 7,
+          "setup_ms": 0.34125,
+          "median_ms": 0.198568,
+          "p95_ms": 0.351094,
+          "adb_bench_ms": 173.833
+        },
+        {
+          "device": "gpu:Vulkan/Adreno (TM) 730",
+          "workers": 0,
+          "setup_ms": 51.254688,
+          "median_ms": 0.402266,
+          "p95_ms": 1.081771,
+          "adb_bench_ms": 244.605
+        }
+      ]
+    },
+    {
+      "size": 256,
+      "file_sha256": "ad45e35dced5bf9bba822681be64fd1f4e21e5f57e16ab6eb70cec1fa6097fe4",
+      "output_sha256": "c24ef82682ce3fd67774780c43cbf3f9304cc3076d257ed93f698331ed65e7c8",
+      "results": [
+        {
+          "device": "auto",
+          "workers": 7,
+          "setup_ms": 1.748802,
+          "median_ms": 8.615521,
+          "p95_ms": 11.72224,
+          "adb_bench_ms": 407.304
+        },
+        {
+          "device": "gpu:Vulkan/Adreno (TM) 730",
+          "workers": 0,
+          "setup_ms": 51.242865,
+          "median_ms": 8.427526,
+          "p95_ms": 29.098855,
+          "adb_bench_ms": 560.313
+        }
+      ]
+    }
+  ],
+  "processors": [
+    "backend=cpu logical_processors=7 worker_cap=64",
+    "architecture=aarch64 os=android",
+    "cpu_features neon=true dotprod=true",
+    "gpu:Vulkan/Adreno (TM) 730"
+  ],
+  "paired": {
+    "host": "CPU auto, rows 0\u2013127",
+    "phone": "gpu:Vulkan/Adreno (TM) 730 rows 128\u2013255",
+    "output_sha256": "c24ef82682ce3fd67774780c43cbf3f9304cc3076d257ed93f698331ed65e7c8",
+    "host_input_sha256": "83185569bf6ef9f6b793ffe06f0a430d531229f997e6a5c0749c9a57be80a2a1",
+    "phone_input_sha256": "6d620020e35be063540c76d9df506c44c87b7c0b3c74dbd8afd14561b9e84434",
+    "end_to_end_ms": [
+      836.698,
+      655.757,
+      614.798,
+      672.814,
+      599.212
+    ]
+  },
+  "temporary_files_removed": true
+}

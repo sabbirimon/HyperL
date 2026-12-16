@@ -1,5 +1,16 @@
 # HyperL native compute SDK roadmap and next-agent handoff
 
+[Mac and AQUOS R7 results](R7_MAC_QUALIFICATION.md) cover reusable Metal and Vulkan projections, CPU comparisons and five verified USB split jobs. The 256-square job finished sooner on the Mac alone. These changes are in source after Studio 2026.12.16.
+
+
+
+## Execution plan · 16 December 2026
+
+1. Capture repeatable 16, 64 and 256 square F32 fixtures on the current binary with an independent reference digest. Include cold startup and warm trials. Record compiler, worker count and exact named devices.
+2. The current Metal path requests a device, uploads weights and compiles a pipeline per projection. Add bounded reuse for repeated dispatch of the same immutable inputs, with cancellation before submission and after readback. Exercise both local GPUs and verify every result. Keep CPU auto and explicit GPU contracts.
+3. Remove Studio’s CPU-only benchmark restriction when the native benchmark supports explicit adapters. Recommend a target using measured costs for the actual shape and repetition count. Keep model generation separate.
+4. Follow with a versioned reconnectable worker and real model parity evidence. No GPU inference claim follows from a projection result.
+
 ## Four portable desktop builds · 16 December 2026
 
 [Studio downloads and runtime requirements](STUDIO_RELEASE.md) cover Windows x64, Linux x64, Apple silicon and Intel Mac. Both GitHub release inventories have seven identical files, including checksums. The Studio archives contain the pinned CPU server, GGUF and both optional Python imports. A fresh Intel Mac extraction returned a CPU reply and loaded the two imports. Check the [release pipeline](https://github.com/sabbirimon/HyperL/actions/runs/49679321616) for assembly evidence.

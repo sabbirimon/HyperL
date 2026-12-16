@@ -15,6 +15,18 @@ import hyperl_studio as studio
 
 
 class StudioTest(unittest.TestCase):
+    def test_recommendation(self):
+        cpu = "backend=cpu rows=2 columns=1 repetitions=10 setup_ms=1 median_ms=3 p95_ms=4 output_sha256="+"0"*64
+        gpu = cpu.replace("cpu","gpu").replace("median_ms=3","median_ms=1")
+        self.assertIn("try gpu:metal",studio.recommendation(cpu,gpu,"gpu:metal"))
+        self.assertIn("try CPU",studio.recommendation(cpu,gpu.replace("setup_ms=1","setup_ms=50"),"gpu:metal"))
+        delay = gpu.replace("setup_ms=1","setup_ms=5").replace("p95_ms=4","p95_ms=7")
+        self.assertIn("from 3 identical runs",studio.recommendation(cpu, delay, "gpu:metal"))
+        self.assertIn("higher p95",studio.recommendation(cpu, delay, "gpu:metal"))
+        for invalid in ["", gpu[:-1]+"a",gpu.replace("=1 ","=nan "),cpu]:
+            with self.assertRaises(ValueError):
+                studio.recommendation(cpu,invalid,"gpu:metal")
+
     def test_desktop_projection(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
@@ -51,6 +63,9 @@ class StudioTest(unittest.TestCase):
             self.assertEqual(metrics["repetitions"], "10")
             self.assertGreaterEqual(float(metrics["p95_ms"]), float(metrics["median_ms"]))
             self.assertEqual(metrics["output_sha256"], hashlib.sha256(struct.pack("<f", 31)).hexdigest())
+            if os.environ.get("HYPERL_GPU_ADAPTER"):
+                panel.fields["device"].set("gpu:"+os.environ["HYPERL_GPU_ADAPTER"])
+                self.assertIn("Matching output hashes", run("compare"))
             self.assertFalse(output.exists())
             panel.fields["device"].set("invalid")
             self.assertNotIn("workers=", run("plan"))

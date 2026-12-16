@@ -170,6 +170,17 @@ fn physical_gpu_projection() {
     let p = Projection::prepare(&file, "x", "w", None, 1 << 20, None).unwrap();
     assert!(hyperl_engine::gpu::project(&p, &adapter, p.plan().tensor_bytes, &stop).is_err());
     let got = hyperl_engine::gpu::project(&p, &adapter, 1 << 20, &stop).unwrap();
+    let mut session =
+        hyperl_engine::gpu::ResidentProjection::prepare(&p, &adapter, 1 << 20, &stop).unwrap();
+    for cancelled in [false, true, false, false] {
+        stop.store(cancelled, std::sync::atomic::Ordering::Relaxed);
+        let run = session.execute(&stop);
+        if cancelled {
+            assert_eq!(run.unwrap_err().kind(), std::io::ErrorKind::Interrupted);
+        } else {
+            assert_eq!(run.unwrap(), got);
+        }
+    }
     for (i, value) in got.chunks_exact(4).enumerate() {
         let expected: f64 = (0..k)
             .map(|t| f64::from(x[(i / n) * k + t]) * f64::from(w[(i % n) * k + t]))

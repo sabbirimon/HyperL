@@ -4,6 +4,8 @@ use hyperl_engine::{
     archive::{transcode, Codec},
     Projection, Weights,
 };
+use sha2::{Digest, Sha256};
+use std::time::Instant;
 use std::{
     env,
     error::Error,
@@ -16,10 +18,8 @@ use std::{
     thread,
 };
 use tempfile::NamedTempFile;
-use sha2::{Digest, Sha256};
-use std::time::Instant;
 
-const USAGE: &str = "hyperl-engine processors\nhyperl-engine {plan|project} FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER} [OUTPUT for project] [--int4-scale SCALE]\nhyperl-engine bench FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS} REPETITIONS [--int4-scale SCALE]\nhyperl-engine pack {auto|arithmetic|huffman|ans|raw} INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine unpack INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine translate-shader INPUT.wgsl {wgsl|spirv|metal|hlsl} NEW_OUTPUT";
+const USAGE: &str = "hyperl-engine processors\nhyperl-engine {plan|project} FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER} [OUTPUT for project] [--int4-scale SCALE]\nhyperl-engine bench FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER} REPETITIONS [--int4-scale SCALE]\nhyperl-engine pack {auto|arithmetic|huffman|ans|raw} INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine unpack INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine translate-shader INPUT.wgsl {wgsl|spirv|metal|hlsl} NEW_OUTPUT";
 
 fn publish(path: &Path, shape: [usize; 2], data: &[u8], stop: &AtomicBool) -> io::Result<()> {
     let parent = path
@@ -148,9 +148,6 @@ fn run() -> Result<(), Box<dyn Error>> {
         if !(1..=100).contains(&count) {
             return Err("benchmark repetitions must be between 1 and 100".into());
         }
-        if gpu.is_some() {
-            return Err("select CPU workers for the warm CPU benchmark".into());
-        }
         Some(count)
     } else {
         None
@@ -160,15 +157,33 @@ fn run() -> Result<(), Box<dyn Error>> {
     let file = unsafe { Weights::open(Path::new(&args[1]), &digest, budget, &stop)? };
     let projection = Projection::prepare(&file, &args[3], &args[4], scale, budget, workers)?;
     if let Some(count) = repetitions {
+        #[cfg(not(feature = "gpu"))]
+        if gpu.is_some() {
+            return Err("GPU feature required for GPU benchmark".into());
+        }
+        #[cfg(feature = "gpu")]
+        let mut resident = gpu
+            .map(|name| {
+                hyperl_engine::gpu::ResidentProjection::prepare(&projection, name, budget, &stop)
+            })
+            .transpose()?;
+        #[allow(unused_mut)]
+        let mut execute = || {
+            #[cfg(feature = "gpu")]
+            if let Some(session) = resident.as_mut() {
+                return session.execute(&stop);
+            }
+            projection.execute(&stop)
+        };
         let setup_ms = preparation.elapsed().as_secs_f64() * 1000.0;
-        let expected = Sha256::digest(projection.execute(&stop)?);
+        let expected = Sha256::digest(execute()?);
         let mut timings = Vec::with_capacity(count);
         for _ in 0..count {
             let start = Instant::now();
-            let output = projection.execute(&stop)?;
+            let output = execute()?;
             timings.push(start.elapsed());
             if Sha256::digest(&output) != expected {
-                return Err("output digest changed between CPU projections".into());
+                return Err("output digest changed between repeated projections".into());
             }
         }
         timings.sort_unstable();
@@ -177,7 +192,9 @@ fn run() -> Result<(), Box<dyn Error>> {
         let p95_ms = millis((95 * count).div_ceil(100) - 1);
         let plan = projection.plan();
         let [rows, columns] = projection.shape();
-        println!("backend=cpu workers={} rows={rows} columns={columns} repetitions={count} setup_ms={setup_ms:.6} median_ms={median_ms:.6} p95_ms={p95_ms:.6} output_bytes={} output_sha256={expected:x}", plan.workers, plan.output_bytes);
+        let backend = if gpu.is_some() { "gpu" } else { "cpu" };
+        let workers = if gpu.is_some() { 0 } else { plan.workers };
+        println!("backend={backend} workers={workers} rows={rows} columns={columns} repetitions={count} setup_ms={setup_ms:.6} median_ms={median_ms:.6} p95_ms={p95_ms:.6} output_bytes={} output_sha256={expected:x}", plan.output_bytes);
         return Ok(());
     }
     if let Some(adapter) = gpu {

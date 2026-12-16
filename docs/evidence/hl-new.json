@@ -1,0 +1,132 @@
+{
+  "engine_sha256": "27763aa24256937e04d34af50a7d606f442b10f88abccb10ce454a02658c2f12",
+  "host": "macOS-15.8.3-x86_64-i386-64bit-Mach-O",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cold_runs": 3,
+  "warm_runs": 20,
+  "fixtures": [
+    {
+      "size": 16,
+      "file_sha256": "eae487fb3d37ca64c87246640277a8a49b7d867b0cdfe63dd87cb6db1210ab36",
+      "input_sha256": "12ec8c547d03db504022cc4145a2d418e5a46df093ae146b58fe17485389f183",
+      "weights_sha256": "da0e2eaf7b885747635774771b9ad41f8e066de17a10e5f48319340a40555681",
+      "output_sha256": "6eca8706b9f40430c3e491ed1722abf66a2a7bcb69dca467c882e0bd50de9d11",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 32.2271,
+          "workers": 1,
+          "setup_ms": 0.129997,
+          "median_ms": 0.0056,
+          "p95_ms": 0.00562
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 33.223,
+          "workers": 1,
+          "setup_ms": 0.135292,
+          "median_ms": 0.005959,
+          "p95_ms": 0.005988
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 68.1359,
+          "workers": 0,
+          "setup_ms": 20.815177,
+          "median_ms": 1.391385,
+          "p95_ms": 4.033569
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 61.5035,
+          "workers": 0,
+          "setup_ms": 17.870045,
+          "median_ms": 1.36337,
+          "p95_ms": 3.933908
+        }
+      ]
+    },
+    {
+      "size": 64,
+      "file_sha256": "a412faf922deec3f044f3d258e7d0fa43df5d412247dc27c891413ca93c93b2f",
+      "input_sha256": "c3e6e8c669d2f8a475892c78f055bc584429ca810752138fd46baa50555dd33d",
+      "weights_sha256": "19dd7f991274135109b75839ea8e9fcce50df320579889d469c888182387f194",
+      "output_sha256": "11268892f87d240b039bd51e921b4e5d26dc14ed099f3f38de81edac0d52b162",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 31.2837,
+          "workers": 1,
+          "setup_ms": 0.266298,
+          "median_ms": 0.238191,
+          "p95_ms": 0.26424
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 31.8815,
+          "workers": 8,
+          "setup_ms": 0.323219,
+          "median_ms": 0.227683,
+          "p95_ms": 0.353441
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 59.1125,
+          "workers": 0,
+          "setup_ms": 19.959507,
+          "median_ms": 1.345041,
+          "p95_ms": 5.041969
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 61.5918,
+          "workers": 0,
+          "setup_ms": 19.923527,
+          "median_ms": 3.434096,
+          "p95_ms": 6.562254
+        }
+      ]
+    },
+    {
+      "size": 256,
+      "file_sha256": "ad45e35dced5bf9bba822681be64fd1f4e21e5f57e16ab6eb70cec1fa6097fe4",
+      "input_sha256": "c5fff96c389de973f174a3889ce94f240ead6ddf64c34ecba47c09c79229906f",
+      "weights_sha256": "3db975e7fd9461cca8281464eacc2a081e49d2925b1677e3493347406a87cc9c",
+      "output_sha256": "c24ef82682ce3fd67774780c43cbf3f9304cc3076d257ed93f698331ed65e7c8",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 51.6281,
+          "workers": 1,
+          "setup_ms": 2.718484,
+          "median_ms": 15.473085,
+          "p95_ms": 17.713335
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 36.4546,
+          "workers": 16,
+          "setup_ms": 3.154406,
+          "median_ms": 1.634461,
+          "p95_ms": 2.325121
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 61.6658,
+          "workers": 0,
+          "setup_ms": 22.47173,
+          "median_ms": 1.364012,
+          "p95_ms": 5.066182
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 73.0064,
+          "workers": 0,
+          "setup_ms": 21.239112,
+          "median_ms": 9.70826,
+          "p95_ms": 13.523335
+        }
+      ]
+    }
+  ]
+}

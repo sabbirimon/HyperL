@@ -1,5 +1,9 @@
 # Standalone alpha validation
 
+[Mac and AQUOS R7 results](R7_MAC_QUALIFICATION.md) cover reusable Metal and Vulkan projections, CPU comparisons and five verified USB split jobs. The 256-square job finished sooner on the Mac alone. These changes are in source after Studio 2026.12.16.
+
+
+
 ## Packaged Studio audit · 14 December 2026
 
 The extracted `HyperL-Studio-macOS-Intel.zip` ran `./HyperL-Studio --local-check` and generated “Four” using two CPU tokens. The Tk integration test exercised the bundled engine through processor discovery, planning, benchmarking and projection. It checked output 31.0, saved settings and refusal to overwrite an existing result. The tested GUI source matched the copy inside the archive.

@@ -1,0 +1,108 @@
+{
+  "engine_sha256": "a6081d7eb7c651a969f1d2b7ca85fc989c0af672277f299cc3111b262a6c4dc1",
+  "host": "macOS-15.8.3-x86_64-i386-64bit-Mach-O",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cold_runs": 3,
+  "warm_runs": 20,
+  "fixtures": [
+    {
+      "size": 16,
+      "file_sha256": "eae487fb3d37ca64c87246640277a8a49b7d867b0cdfe63dd87cb6db1210ab36",
+      "input_sha256": "12ec8c547d03db504022cc4145a2d418e5a46df093ae146b58fe17485389f183",
+      "weights_sha256": "da0e2eaf7b885747635774771b9ad41f8e066de17a10e5f48319340a40555681",
+      "output_sha256": "6eca8706b9f40430c3e491ed1722abf66a2a7bcb69dca467c882e0bd50de9d11",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 33.0089,
+          "workers": 1,
+          "setup_ms": 0.112426,
+          "median_ms": 0.005128,
+          "p95_ms": 0.005149
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 33.0503,
+          "workers": 1,
+          "setup_ms": 0.112843,
+          "median_ms": 0.005128,
+          "p95_ms": 0.005161
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 56.8957
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 60.3364
+        }
+      ]
+    },
+    {
+      "size": 64,
+      "file_sha256": "a412faf922deec3f044f3d258e7d0fa43df5d412247dc27c891413ca93c93b2f",
+      "input_sha256": "c3e6e8c669d2f8a475892c78f055bc584429ca810752138fd46baa50555dd33d",
+      "weights_sha256": "19dd7f991274135109b75839ea8e9fcce50df320579889d469c888182387f194",
+      "output_sha256": "11268892f87d240b039bd51e921b4e5d26dc14ed099f3f38de81edac0d52b162",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 33.0335,
+          "workers": 1,
+          "setup_ms": 0.272523,
+          "median_ms": 0.232175,
+          "p95_ms": 0.238273
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 32.7966,
+          "workers": 8,
+          "setup_ms": 0.263558,
+          "median_ms": 0.213164,
+          "p95_ms": 0.243106
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 58.8694
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 63.3277
+        }
+      ]
+    },
+    {
+      "size": 256,
+      "file_sha256": "ad45e35dced5bf9bba822681be64fd1f4e21e5f57e16ab6eb70cec1fa6097fe4",
+      "input_sha256": "c5fff96c389de973f174a3889ce94f240ead6ddf64c34ecba47c09c79229906f",
+      "weights_sha256": "3db975e7fd9461cca8281464eacc2a081e49d2925b1677e3493347406a87cc9c",
+      "output_sha256": "c24ef82682ce3fd67774780c43cbf3f9304cc3076d257ed93f698331ed65e7c8",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 54.2578,
+          "workers": 1,
+          "setup_ms": 2.595357,
+          "median_ms": 15.881872,
+          "p95_ms": 16.545283
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 38.1626,
+          "workers": 16,
+          "setup_ms": 2.59131,
+          "median_ms": 1.570882,
+          "p95_ms": 1.662072
+        },
+        {
+          "device": "gpu:Metal/AMD Radeon Pro 560X",
+          "cold_median_ms": 61.2481
+        },
+        {
+          "device": "gpu:Metal/Intel(R) UHD Graphics 630",
+          "cold_median_ms": 77.3377
+        }
+      ]
+    }
+  ]
+}

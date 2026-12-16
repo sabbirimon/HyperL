@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-HyperL-Community-1.0
 """Local desktop front end for the native HyperL engine. Requires Python 3.9+ and Tk."""
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -80,8 +81,6 @@ def command(values, action):
     device = values["device"]
     if action == "plan" and device.startswith("gpu:"):
         raise ValueError("GPU admission runs on the selected adapter during projection.")
-    if action == "bench" and device.startswith("gpu:"):
-        raise ValueError("Select auto or a CPU worker count to benchmark CPU projections.")
     args = [str(exe.resolve()), action, values["model"], values["digest"], values["input"],
             values["weight"], str(budget * 1048576), device]
     if action == "project":
@@ -93,6 +92,46 @@ def command(values, action):
     if values["scale"]:
         args.extend(["--int4-scale", values["scale"]])
     return args
+
+
+def recommendation(cpu_text, gpu_text, gpu, count=10):
+    """Require complete, finite and identical output evidence from the two runs."""
+    def metrics(text, expected):
+        try:
+            fields = dict(item.split("=", 1) for item in text.split())
+            if fields["backend"] != expected or int(fields["repetitions"]) != count:
+                raise ValueError
+            signature = (int(fields["rows"]), int(fields["columns"]), fields["output_sha256"])
+            if min(signature[:2]) < 1 or not re.fullmatch("[0-9a-f]{64}", signature[2]):
+                raise ValueError
+            setup, warm, tail = (float(fields[k]) for k in ("setup_ms", "median_ms", "p95_ms"))
+            total = setup + count * warm
+            if not all(math.isfinite(x) and x >= 0 for x in (setup, warm, tail, total)) or tail < warm:
+                raise ValueError
+            return signature, total, warm, tail, setup
+        except (KeyError, ValueError, OverflowError) as error:
+            raise ValueError("Incomplete benchmark results. Rebuild the native engine.") from error
+
+    a, b = metrics(cpu_text, "cpu"), metrics(gpu_text, "gpu")
+    if a[0] != b[0]:
+        raise ValueError("Outputs differ. Keep the current setting and check numerical precision.")
+    best = "CPU (auto)" if a[1] <= b[1] else gpu
+    # Projection reuse has a fixed setup cost. Estimate when a faster warm
+    # target starts to pay for itself without changing the user's selection.
+    note = ""
+    if a[2] != b[2]:
+        fast, slow, label = (b, a, "GPU") if b[2] < a[2] else (a, b, "CPU")
+        if fast[4] > slow[4]:
+            crossover = (fast[4] - slow[4]) / (slow[2] - fast[2])
+            if crossover < 100:
+                note = f"\nEstimated {label} advantage from {int(crossover) + 1} identical runs."
+            else:
+                note = f"\n{label} setup may need over 100 runs to pay off."
+        if fast[3] > slow[3]:
+            note += " Lower median, higher p95 on " + label + "."
+    return (f"For {count} identical projections, try {best}. Matching output hashes.\n"
+            f"Estimated setup + {count} runs · CPU {a[1]:.3f} ms · GPU {b[1]:.3f} ms\n"
+            f"Warm median / p95 · CPU {a[2]:.3f} / {a[3]:.3f} ms · GPU {b[2]:.3f} / {b[3]:.3f} ms{note.rstrip()}")
 
 
 class Studio:
@@ -144,10 +183,14 @@ class Studio:
         ttk.Button(migration, text="Migrate source folder…", command=lambda: self.migrate(True)).pack(side="left")
         self.actions = []
         for action, label in [("processors", "Find processors"), ("plan", "Preview plan"), ("project", "Run projection"),
-                              ("bench", "Benchmark CPU")]:
+                              ("bench", "Benchmark")]:
             button = ttk.Button(tools, text=label, command=lambda a=action: self.start(a))
             button.pack(side="left", padx=(0, 4))
             self.actions.append(button)
+        compare = ttk.Button(pane, text="Compare selected GPU with CPU", command=lambda: self.start("compare"))
+        compare.grid(row=13, columnspan=3, sticky="w", pady=4)
+        self.actions.append(compare)
+        self.comparison = None
         self.stop = ttk.Button(tools, text="Cancel", command=self.cancel, state="disabled")
         self.stop.pack(side="left")
         self.status = tk.StringVar(value="Choose a model and enter its verified digest.")
@@ -181,7 +224,13 @@ class Studio:
             return
         values = {k: v.get() for k, v in self.fields.items()}
         try:
-            args = command(values, action)
+            if action == "compare":
+                if not values["device"].startswith("gpu:"):
+                    raise ValueError("Find processors and select a GPU to compare.")
+                args = command(dict(values, device="auto"), "bench")
+                self.comparison = None
+            else:
+                args = command(values, action)
         except (ValueError, OSError) as err:
             self.status.set(str(err))
             return
@@ -201,8 +250,9 @@ class Studio:
         except (ValueError, OSError) as err:
             self.status.set(str(err))
             return
-        self.status.set({"migrate": "Translating CUDA source…", "processors": "Discovering processors…", "plan": "Verifying model and planning…",
-                         "project": "Running projection…", "bench": "Measuring 10 warm CPU projections…"}[action])
+        self.cancelled = False
+        self.status.set({"compare":"Measuring CPU and the selected GPU…", "migrate": "Translating CUDA source…", "processors": "Discovering processors…", "plan": "Verifying model and planning…",
+                         "project": "Running projection…", "bench": "Measuring 10 warm projections on the selected processor…"}[action])
         for button in self.actions:
             button.state(["disabled"])
         self.stop.state(["!disabled"])
@@ -220,6 +270,21 @@ class Studio:
         if self.closing:
             self.root.destroy()
             return
+        if self.cancelled:
+            self.comparison = None
+            result, code = "Cancelled", 1
+        if code == 0 and action == "compare":
+            try:
+                if self.comparison is None:
+                    self.comparison = result
+                    self.spawn(action, values, command(values,"bench"))
+                    if self.process is not None:
+                        return
+                    result = self.status.get()
+                else:
+                    result = recommendation(self.comparison, result, values["device"])
+            except (ValueError, OSError) as err:
+                result = str(err)
         if code == 0 and action == "processors":
             self.devices["values"] = ["auto"] + [s for s in result.splitlines() if s.startswith("gpu:")]
         if code == 0 and action in ("plan", "project"):
@@ -234,6 +299,8 @@ class Studio:
 
     def cancel(self):
         process = self.process
+        if process is not None:
+            self.cancelled = True
         if process is not None and process.poll() is None:
             try:
                 process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
