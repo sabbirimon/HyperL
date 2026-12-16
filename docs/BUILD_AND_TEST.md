@@ -1,5 +1,11 @@
 # Build, test and package HyperL
 
+## Four portable desktop builds · 16 December 2026
+
+[Studio downloads and runtime requirements](STUDIO_RELEASE.md) cover Windows x64, Linux x64, Apple silicon and Intel Mac. Both GitHub release inventories have seven identical files, including checksums. The Studio archives contain the pinned CPU server, GGUF and both optional Python imports. A fresh Intel Mac extraction returned a CPU reply and loaded the two imports. Check the [release pipeline](https://github.com/sabbirimon/HyperL/actions/runs/49679321616) for assembly evidence.
+
+For the next release, rebuild the Linux runtime on the oldest supported glibc, set a deliberate minimum Apple deployment target, test both minimum OS versions, sign with trusted publisher identities and qualify the SDK on non-Intel hosts. No change to ROCm validation status.
+
 See the [native SDK guide](NATIVE_SDK.md) for the installable developer kit, compiler targets and optional Goose example.
 
 ## Native engine and desktop baseline · 14 December 2026
