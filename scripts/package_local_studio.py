@@ -51,7 +51,8 @@ def main():
             raise ValueError("Unexpected starter model")
         subprocess.run(["curl", "--fail", "--location", "--output", stage / "Qwen-LICENSE", url + "LICENSE"], check=True)
         files = [ROOT / "dist" / ("HyperL-Studio" + suffix), ROOT / "engine/target/release" / ("hyperl-engine" + suffix),
-                 server, ROOT / "LICENSE", ROOT / "NOTICE", ROOT / "studio/START.txt", ROOT / "studio/hyperl_studio.py"]
+                 server, ROOT / "LICENSE", ROOT / "NOTICE", ROOT / "studio/START.txt", ROOT / "studio/hyperl_studio.py",
+                 ROOT / "studio/local_inference.py", ROOT / "python/hyperl/llm.py"]
         for file in files:
             shutil.copy2(file, stage / file.name)
         shutil.copy2(source / "LICENSE", stage / "llama.cpp-LICENSE")

@@ -1,0 +1,36 @@
+name: Promote tested Studio downloads
+on:
+  push:
+    branches: [release/studio-2026-12-16]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: studio-2026.12.16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Collect and verify platform builds
+        run: |
+          set -euo pipefail
+          mkdir assets
+          if [[ "$GITHUB_REPOSITORY" == sabbirimon/HyperL ]]; then
+            gh run download 49203021715 --pattern 'hyperl-desktop-*' --dir tested
+            for target in Windows-X64 Linux-X64 macOS-ARM64; do
+              mv "tested/hyperl-desktop-$target/hyperl-desktop.zip" "assets/HyperL-Studio-$target.zip"
+            done
+            gh release download native-sdk-2026.12.14 -D assets -p 'HyperL-*'
+            (cd assets && sha256sum -c HyperL-SHA256SUMS.txt && rm HyperL-SHA256SUMS.txt)
+            python3 scripts/assemble_studio_release.py assets
+          else
+            gh release download "$TAG" -R sabbirimon/HyperL -D assets
+          fi
+          (cd assets && sha256sum -c SHA256SUMS.txt)
+      - name: Stage complete release for review
+        run: |
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "HyperL Studio · Windows, Linux and macOS" --notes-file docs/STUDIO_RELEASE.md assets/*
