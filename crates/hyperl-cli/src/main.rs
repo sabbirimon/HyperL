@@ -3,24 +3,15 @@ use anyhow::{bail, ensure, Context, Result};
 use hyperl_cli::{
     hyperl_types::{contract, HyperLProgram, HyperLTarget},
     portable_emitter::PortableEmitter,
+    read_bounded,
 };
 use std::{
     env,
-    fs::File,
-    io::{self, Read, Write},
+    io::{self, Write},
     path::Path,
 };
 
-const USAGE: &str = "hyperl-cli validate PROGRAM.json\nhyperl-cli emit {c99|cuda|hip|metal|opencl|vulkan-glsl} PROGRAM.json\nhyperl-cli run-metal DEVICE PROGRAM.json INPUTS.json";
-
-fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>> {
-    let file = File::open(path).with_context(|| format!("open {}", path.display()))?;
-    ensure!(file.metadata()?.is_file(), "choose a regular file");
-    let mut data = Vec::new();
-    file.take(limit as u64 + 1).read_to_end(&mut data)?;
-    ensure!(data.len() <= limit, "file exceeds {limit} bytes");
-    Ok(data)
-}
+const USAGE: &str = "hyperl-cli memory\nhyperl-cli validate PROGRAM.json\nhyperl-cli emit {c99|cuda|hip|metal|opencl|vulkan-glsl} PROGRAM.json\nhyperl-cli run-metal DEVICE PROGRAM.json INPUTS.json";
 
 fn program(path: &Path) -> Result<HyperLProgram> {
     let program: HyperLProgram =
@@ -31,6 +22,7 @@ fn program(path: &Path) -> Result<HyperLProgram> {
 
 fn run_metal(device: &str, graph: &HyperLProgram, path: &Path) -> Result<()> {
     use std::{collections::BTreeMap, fs, process::Command};
+    let _buffers = hyperl_memory::reserve(96 * hyperl_memory::MIB)?;
     let kernel = PortableEmitter::emit(graph, HyperLTarget::Metal)?;
     let inputs: BTreeMap<String, Vec<f32>> =
         serde_json::from_slice(&read_bounded(path, contract::MAX_INPUT_CHARS)?)?;
@@ -49,6 +41,7 @@ fn run_metal(device: &str, graph: &HyperLProgram, path: &Path) -> Result<()> {
         "graph exceeds retained-element budget"
     );
     let job = tempfile::tempdir()?;
+    hyperl_memory::disk_check(job.path(), 16 * hyperl_memory::MIB)?;
     fs::write(job.path().join("kernel.metal"), kernel.source)?;
     for (index, values) in inputs.values().enumerate() {
         ensure!(
@@ -59,20 +52,54 @@ fn run_metal(device: &str, graph: &HyperLProgram, path: &Path) -> Result<()> {
         fs::write(job.path().join(format!("input_{index}.bin")), bytes)?;
     }
     let runner = env::current_exe()?.with_file_name("hyperl-metal");
-    let output = Command::new(runner)
+    // The helper cannot make the parent collect unbounded output in RAM.
+    let receipt_file = tempfile::tempfile()?;
+    let errors = tempfile::tempfile()?;
+    let mut child = Command::new(runner)
         .arg("--run")
         .arg(device)
         .arg(count.to_string())
         .arg(inputs.len().to_string())
         .arg(job.path())
-        .output()
+        .stdout(receipt_file.try_clone()?)
+        .stderr(errors.try_clone()?)
+        .spawn()
         .context("start the installed macOS hyperl-metal runner")?;
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        let check = || -> Result<()> {
+            hyperl_memory::check(16 * hyperl_memory::MIB)?;
+            ensure!(start.elapsed().as_secs() < 60, "Metal helper timed out");
+            ensure!(
+                receipt_file.metadata()?.len() <= 65536 && errors.metadata()?.len() <= 65536,
+                "Metal runner output exceeded 64 KiB"
+            );
+            Ok(())
+        };
+        if let Err(error) = check() {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(error);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    fn bounded_output(mut file: std::fs::File) -> Result<Vec<u8>> {
+        use std::io::{Read, Seek};
+        file.rewind()?;
+        let mut bytes = Vec::new();
+        file.take(65537).read_to_end(&mut bytes)?;
+        ensure!(bytes.len() <= 65536, "Metal runner output exceeded 64 KiB");
+        Ok(bytes)
+    }
     ensure!(
-        output.status.success(),
+        status.success(),
         "Metal runner: {}",
-        String::from_utf8_lossy(&output.stderr).trim()
+        String::from_utf8_lossy(&bounded_output(errors)?).trim()
     );
-    let receipt: serde_json::Value = serde_json::from_slice(&output.stdout)?;
+    let receipt: serde_json::Value = serde_json::from_slice(&bounded_output(receipt_file)?)?;
     ensure!(
         receipt["gpuCompletionConfirmed"] == true && receipt["device"] == device,
         "GPU completion was not confirmed on the selected device"
@@ -93,6 +120,14 @@ fn run_metal(device: &str, graph: &HyperLProgram, path: &Path) -> Result<()> {
 
 fn run() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.as_slice() == ["memory"] {
+        let s = hyperl_memory::snapshot()?;
+        println!("{}", s.report());
+        return Ok(());
+    }
+    if args.as_slice() != ["--help"] {
+        hyperl_memory::check(8 * hyperl_memory::MIB)?;
+    }
     match args.as_slice() {
         [help] if help == "--help" => println!("{USAGE}"),
         [op, path] if op == "validate" => {

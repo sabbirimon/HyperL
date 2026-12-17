@@ -190,11 +190,13 @@ pub mod regex_lite {
     impl Regex {
         /// Compile one of the supported narrow patterns.
         pub fn new(pattern: &str) -> anyhow::Result<Self> {
+            anyhow::ensure!(pattern.len() <= 256 && pattern.is_ascii(), "pattern exceeds ASCII grammar");
             let chars: Vec<char> = pattern.chars().collect();
             let mut index = 0usize;
             let mut items: Vec<Item> = Vec::new();
 
             while index < chars.len() {
+                let start = index;
                 let set = if chars[index] == '[' {
                     let (set, next) = parse_class(&chars, index)?;
                     index = next;
@@ -209,6 +211,7 @@ pub mod regex_lite {
                 };
 
                 let ((min, max), next) = parse_bound(&chars, index)?;
+                anyhow::ensure!(next > start && min <= max, "invalid pattern bounds");
                 index = next;
                 items.push(Item { set, min, max });
             }
@@ -218,38 +221,29 @@ pub mod regex_lite {
 
         /// True when the whole input matches.
         pub fn is_match_full(&self, text: &str) -> bool {
-            let input: Vec<char> = text.chars().collect();
-            match_item(&self.items, 0, &input, 0)
-        }
-    }
-
-    /// Backtracking matcher over the compiled items.
-    fn match_item(items: &[Item], index: usize, input: &[char], pos: usize) -> bool {
-        if index == items.len() {
-            return pos == input.len();
-        }
-        let item = &items[index];
-        let available = input.len() - pos;
-        let max = item.max.min(available);
-        // Greedy from the largest count downwards, matching Java's
-        // `Matcher.matches()` backtracking order.
-        let mut count = max;
-        while count >= item.min {
-            if count == 0 {
-                break;
+            // All HyperL identifiers and hashes are ASCII and at most 96 bytes.
+            // Track reachable offsets instead of recursively enumerating splits.
+            if text.len() > 1024 || !text.is_ascii() { return false; }
+            let bytes=text.as_bytes();
+            let mut current=[false;1025];
+            current[0]=true;
+            for item in &self.items {
+                let mut next=[false;1025];
+                let mut start=0;
+                let mut reachable=0usize;
+                for end in 0..=bytes.len() {
+                    if end>0 && !item.set.contains(&(bytes[end-1] as char)) {
+                        start=end;
+                        reachable=0;
+                    }
+                    if end-start>=item.min && current[end-item.min] {reachable+=1;}
+                    if end-start>item.max && current[end-item.max-1] {reachable-=1;}
+                    next[end]=reachable!=0;
+                }
+                current=next;
             }
-            let slice = &input[pos..pos + count];
-            if slice.iter().all(|c| item.set.contains(c))
-                && match_item(items, index + 1, input, pos + count)
-            {
-                return true;
-            }
-            count -= 1;
+            current[bytes.len()]
         }
-        if item.min == 0 && match_item(items, index + 1, input, pos) {
-            return true;
-        }
-        false
     }
 
     /// Parse a `[...]` character class. Returns the set and the index just
@@ -332,6 +326,17 @@ pub mod regex_lite {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn matcher_rejects_unbounded_work() {
+        use regex_lite::Regex;
+        for bad in ["[", "[a-","[a]{5,1}", "[a-🦀]"] {assert!(Regex::new(bad).is_err());}
+        assert!(Regex::new(&"a".repeat(257)).is_err());
+        let p=Regex::new(&("[a]{0,}".repeat(24)+"b")).unwrap();
+        assert!(!p.is_match_full(&"a".repeat(1025)));
+        assert!(!p.is_match_full(&"a".repeat(1024)));
+        assert!(p.is_match_full("aaaab"));
+    }
 
     #[test]
     fn identifier_pattern_matches_like_kotlin() {

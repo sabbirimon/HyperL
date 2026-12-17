@@ -52,9 +52,13 @@ impl Weights {
         if !stat.is_file() || !(10..=limit.min(isize::MAX as usize)).contains(&size) {
             return Err(invalid("expected regular file within mapping budget"));
         }
+        hyperl_memory::check(16 * hyperl_memory::MIB)?;
         let map = unsafe { MmapOptions::new().len(size).map(&file)? };
         let mut sha = Sha256::new();
-        for chunk in map.chunks(1024 * 1024) {
+        for (index, chunk) in map.chunks(1024 * 1024).enumerate() {
+            if index % 64 == 0 {
+                hyperl_memory::check(16 * hyperl_memory::MIB)?;
+            }
             checkpoint(stop)?;
             sha.update(chunk);
         }
@@ -236,6 +240,7 @@ pub struct Projection<'a> {
     x: Matrix<'a>,
     w: Matrix<'a>,
     plan: Plan,
+    automatic: bool,
 }
 
 impl<'a> Projection<'a> {
@@ -265,7 +270,17 @@ impl<'a> Projection<'a> {
             let products = x.rows.saturating_mul(w.rows).saturating_mul(x.cols);
             plan.workers = plan.workers.min(products.div_ceil(32768));
         }
-        Ok(Self { x, w, plan })
+        let safe = hyperl_memory::snapshot()?.workers(plan.workers, hyperl_memory::MIB);
+        if safe == 0 || (workers.is_some() && safe < plan.workers) {
+            return Err(invalid("requested workers exceed safe memory capacity"));
+        }
+        plan.workers = safe;
+        Ok(Self {
+            x,
+            w,
+            plan,
+            automatic: workers.is_none(),
+        })
     }
     pub fn plan(&self) -> &Plan {
         &self.plan
@@ -313,17 +328,71 @@ impl<'a> Projection<'a> {
     /// intermediate dequantized matrix, output conversion or input clone.
     pub fn execute(&self, stop: &AtomicBool) -> io::Result<Vec<u8>> {
         checkpoint(stop)?;
+        let _reservation = hyperl_memory::reserve(
+            self.plan.output_bytes as u64 + self.plan.workers as u64 * 4 * hyperl_memory::MIB,
+        )?;
         let mut result = Vec::new();
         result
             .try_reserve_exact(self.plan.output_bytes)
             .map_err(io::Error::other)?;
         result.resize(self.plan.output_bytes, 0);
-        if self.plan.workers == 1 {
-            self.compute_cells(0, &mut result, stop)?;
-            checkpoint(stop)?;
-            return Ok(result);
+        self.compute_range(0, &mut result, self.plan.workers, stop)?;
+        Ok(result)
+    }
+
+    /// Stream complete FP32 cells in row-major order into the caller's staging
+    /// file. Each tile shares the mapped inputs and uses the same arithmetic.
+    pub fn write_tiled(
+        &self,
+        output: &mut impl io::Write,
+        max_bytes: usize,
+        stop: &AtomicBool,
+    ) -> io::Result<()> {
+        if max_bytes < 4 {
+            return Err(invalid("tile must hold at least one F32"));
         }
-        let chunk_cells = (result.len() / 4).div_ceil(self.plan.workers);
+        let mut offset = 0usize;
+        while offset < self.plan.output_bytes {
+            checkpoint(stop)?;
+            let snapshot = hyperl_memory::snapshot()?;
+            let workers = snapshot.workers(self.plan.workers, hyperl_memory::MIB);
+            if workers == 0 || (!self.automatic && workers < self.plan.workers) {
+                return Err(invalid("insufficient memory for projection workers"));
+            }
+            let cap = (snapshot.headroom() / 8).min(if cfg!(target_os = "android") {
+                2 << 20
+            } else {
+                16 << 20
+            }) as usize;
+            let len = (self.plan.output_bytes - offset).min(max_bytes).min(cap) & !3usize;
+            if len == 0 {
+                return Err(invalid("insufficient memory for a projection tile"));
+            }
+            let _tile =
+                hyperl_memory::reserve(len as u64 + workers as u64 * 4 * hyperl_memory::MIB)?;
+            let mut buffer = Vec::new();
+            buffer.try_reserve_exact(len).map_err(io::Error::other)?;
+            buffer.resize(len, 0);
+            self.compute_range(offset / 4, &mut buffer, workers, stop)?;
+            output.write_all(&buffer)?;
+            offset += len;
+        }
+        checkpoint(stop)
+    }
+
+    fn compute_range(
+        &self,
+        base: usize,
+        result: &mut [u8],
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> io::Result<()> {
+        if workers == 1 {
+            self.compute_cells(base, result, stop)?;
+            checkpoint(stop)?;
+            return Ok(());
+        }
+        let chunk_cells = (result.len() / 4).div_ceil(workers);
         let projected = thread::scope(|scope| {
             let mut chunks = result.chunks_mut(chunk_cells * 4);
             let Some(local) = chunks.next() else {
@@ -333,7 +402,7 @@ impl<'a> Projection<'a> {
             let mut spawn_error = None;
             for (group, chunk) in chunks.enumerate() {
                 match thread::Builder::new().spawn_scoped(scope, move || {
-                    self.compute_cells((group + 1) * chunk_cells, chunk, stop)
+                    self.compute_cells(base + (group + 1) * chunk_cells, chunk, stop)
                 }) {
                     Ok(job) => jobs.push(job),
                     Err(error) => {
@@ -342,7 +411,7 @@ impl<'a> Projection<'a> {
                     }
                 }
             }
-            let computed = self.compute_cells(0, local, stop);
+            let computed = self.compute_cells(base, local, stop);
             for job in jobs {
                 job.join()
                     .map_err(|_| io::Error::other("worker panicked"))??;
@@ -356,12 +425,11 @@ impl<'a> Projection<'a> {
         match projected {
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 checkpoint(stop)?;
-                self.compute_cells(0, &mut result, stop)?;
+                self.compute_cells(base, result, stop)?;
             }
             status => status?,
         }
-        checkpoint(stop)?;
-        Ok(result)
+        checkpoint(stop)
     }
 }
 

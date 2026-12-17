@@ -65,9 +65,16 @@ fn matrix_encodings_share_the_same_reference() {
             .flat_map(|v| v.to_le_bytes())
             .collect();
         assert_eq!(plan.execute(&stop).unwrap(), answer);
+        for cap in [4, 7, 8, 12, 16, 1024] {
+            let mut tiled = Vec::new();
+            plan.write_tiled(&mut tiled, cap, &stop).unwrap();
+            assert_eq!(tiled, answer);
+        }
+        assert!(plan.write_tiled(&mut Vec::new(), 3, &stop).is_err());
         assert!(Projection::prepare(&file, "x", "w", scale, bytes.len() + 15, None).is_err());
         stop.store(true, Ordering::Relaxed);
         assert!(plan.execute(&stop).is_err());
+        assert!(plan.write_tiled(&mut Vec::new(), 4, &stop).is_err());
     }
 }
 

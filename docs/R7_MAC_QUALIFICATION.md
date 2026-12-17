@@ -1,5 +1,15 @@
 # HyperL on a Mac and SHARP AQUOS R7
 
+## Guarded pair check · 17 December 2026
+
+The Intel Mac and A202SH split a 64 × 64 F32 projection at row 32. Each endpoint admitted its own half independently. All three CPU/CPU and three CPU/Adreno 730 Vulkan runs matched the independent integer reference. Both temporary phone directories were removed. The host selected 90% and the phone 85%, with a 512 MiB cap for the mobile job. These small fixtures check correctness and admission only.
+
+```sh
+python3 benchmarks/paired_android.py --pair-only --host engine/target/release/hyperl-engine --phone engine/target/aarch64-linux-android/release/hyperl-engine --model A202SH --transport TRANSPORT_ID --gpu auto
+```
+
+Use the exact Vulkan adapter from the target in place of `auto` for GPU pairing. Both binaries must implement the memory report. Use the ADB installation that owns the active server.
+
 Measured on 16 December 2026 with native Rust release builds, an Intel Mac on macOS 15.8.3 and an A202SH on Android 14. The Mac was the coordinator. No phone files or private model prompts were used.
 
 ## Which processor to use

@@ -1,5 +1,20 @@
 # Build, test and package HyperL
 
+## Guarded Rust tests
+
+Use a virtual environment with Python 3.12 and psutil 7.2.2. Run these from the checkout root.
+
+```sh
+python -m pip install psutil==7.2.2
+python scripts/test_guard_memory.py
+python scripts/guard_memory.py -- cargo test --locked --manifest-path crates/hyperl-memory/Cargo.toml
+python scripts/guard_memory.py -- cargo test --locked --manifest-path crates/hyperl-cli/Cargo.toml
+```
+
+The supervisor samples the process tree every 150 ms. Its default ceiling is the smallest of 2 GiB, one quarter of detected memory and half of available headroom above the device reserve. It limits parallel builds and tests, warns at 80% of the job limit, and stops the launched job on excessive growth, system pressure, lost observations or timeout. Use `--seconds 600`, `--mib 1024` or `--log report.jsonl` before the separator. Exit 125 signals a guard error or stop. Each supervisor covers its own job tree. Avoid starting multiple independent builds on a low-memory host. The Rust CLI unit-test binary also caps its own live Rust allocations at 512 MiB. Direct Cargo runs bypass the external supervisor, including its swap and timeout checks.
+
+Run the native engine with `python scripts/guard_memory.py -- cargo test --locked --features gpu --manifest-path engine/Cargo.toml`. See [device policy](MEMORY.md) for margins and storage options.
+
 ## Four portable desktop builds · 16 December 2026
 
 [Studio downloads and runtime requirements](STUDIO_RELEASE.md) cover Windows x64, Linux x64, Apple silicon and Intel Mac. Both GitHub release inventories have seven identical files, including checksums. The Studio archives contain the pinned CPU server, GGUF and both optional Python imports. A fresh Intel Mac extraction returned a CPU reply and loaded the two imports. Check the [release pipeline](https://github.com/sabbirimon/HyperL/actions/runs/49679321616) for assembly evidence.

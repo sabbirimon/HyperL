@@ -289,7 +289,7 @@ impl ShardProtocol {
                 && file_size(path).map(|size| (32..=1024).contains(&size)).unwrap_or(false),
             "Private absolute token file required"
         );
-        let text = std::fs::read_to_string(path)
+        let text = String::from_utf8(crate::read_bounded(path, 1024)?)
             .with_context(|| format!("Cannot read token file {}", path.display()))?;
         let value = trim_whitespace(&text);
         ensure!(

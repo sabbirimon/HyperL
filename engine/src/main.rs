@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-HyperL-Community-1.0
+mod cache;
 mod shader;
 use hyperl_engine::{
     archive::{transcode, Codec},
@@ -19,30 +20,40 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-const USAGE: &str = "hyperl-engine processors\nhyperl-engine {plan|project} FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER} [OUTPUT for project] [--int4-scale SCALE]\nhyperl-engine bench FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER} REPETITIONS [--int4-scale SCALE]\nhyperl-engine pack {auto|arithmetic|huffman|ans|raw} INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine unpack INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine translate-shader INPUT.wgsl {wgsl|spirv|metal|hlsl} NEW_OUTPUT";
+const USAGE: &str = "hyperl-engine memory\nhyperl-engine cache MODEL SHA256 DIRECTORY QUOTA_BYTES\nhyperl-engine processors\nhyperl-engine {plan|project} FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER|hbm:ADAPTER} [OUTPUT for project] [--int4-scale SCALE]\nhyperl-engine bench FILE SHA256 INPUT WEIGHT BYTE_BUDGET {auto|WORKERS|gpu:ADAPTER|hbm:ADAPTER} REPETITIONS [--int4-scale SCALE]\nhyperl-engine pack {auto|arithmetic|huffman|ans|raw} INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine unpack INPUT OUTPUT MAX_PLAIN_BYTES\nhyperl-engine translate-shader INPUT.wgsl {wgsl|spirv|metal|hlsl} NEW_OUTPUT";
 
-fn publish(path: &Path, shape: [usize; 2], data: &[u8], stop: &AtomicBool) -> io::Result<()> {
+fn publish(
+    path: &Path,
+    shape: [usize; 2],
+    len: usize,
+    stop: &AtomicBool,
+    write: impl FnOnce(&mut NamedTempFile) -> io::Result<()>,
+) -> io::Result<()> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    if path.try_exists()? {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "output already exists",
+        ));
+    }
+    hyperl_memory::disk_check(parent, len as u64 + 4096)?;
     let mut tmp = NamedTempFile::new_in(parent)?;
     // Fixed schema with integer-only fields. Eight-byte padding follows SafeTensors.
     let mut header = format!(
         r#"{{"output":{{"dtype":"F32","shape":[{},{}],"data_offsets":[0,{}]}}}}"#,
-        shape[0],
-        shape[1],
-        data.len()
+        shape[0], shape[1], len
     );
     header.extend(std::iter::repeat_n(' ', (8 - header.len() % 8) % 8));
     tmp.write_all(&(header.len() as u64).to_le_bytes())?;
     tmp.write_all(header.as_bytes())?;
-    for chunk in data.chunks(1024 * 1024) {
-        if stop.load(Ordering::Relaxed) {
-            return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelled"));
-        }
-        tmp.write_all(chunk)?;
+    write(&mut tmp)?;
+    if tmp.as_file().metadata()?.len() != 8 + header.len() as u64 + len as u64 {
+        return Err(io::Error::other("incomplete projection"));
     }
+    hyperl_memory::disk_check(parent, 0)?;
     tmp.as_file().sync_all()?;
     if stop.load(Ordering::Relaxed) {
         return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelled"));
@@ -53,6 +64,11 @@ fn publish(path: &Path, shape: [usize; 2], data: &[u8], stop: &AtomicBool) -> io
 
 fn run() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.as_slice() == ["memory"] {
+        let s = hyperl_memory::snapshot()?;
+        println!("{}", s.report());
+        return Ok(());
+    }
     if args.as_slice() == ["processors"] {
         println!(
             "backend=cpu logical_processors={} worker_cap=64",
@@ -87,11 +103,40 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     let stop = Arc::new(AtomicBool::new(false));
+    hyperl_memory::check(16 * hyperl_memory::MIB)?;
+    // Sample outside hot kernels. Reuse the existing cancellation checkpoints.
+    let watcher = Arc::downgrade(&stop);
+    thread::Builder::new()
+        .name("memory-watch".into())
+        .spawn(move || loop {
+            thread::sleep(std::time::Duration::from_millis(250));
+            let Some(token) = watcher.upgrade() else {
+                break;
+            };
+            if let Err(err) = hyperl_memory::check(8 * hyperl_memory::MIB) {
+                token.store(true, Ordering::Release);
+                eprintln!("Memory watchdog: {err}");
+                break;
+            }
+        })?;
     let signal = Arc::clone(&stop);
     ctrlc::set_handler(move || signal.store(true, Ordering::Relaxed))?;
     if let [cmd, input, target, output] = args.as_slice() {
         if cmd == "translate-shader" {
             return shader::translate(Path::new(input), target, Path::new(output), &stop);
+        }
+    }
+    if let [cmd, model, hash, folder, quota] = args.as_slice() {
+        if cmd == "cache" {
+            let path = cache::stage(
+                Path::new(model),
+                hash,
+                Path::new(folder),
+                quota.parse()?,
+                &stop,
+            )?;
+            println!("{}", path.display());
+            return Ok(());
         }
     }
     let archive = match args.as_slice() {
@@ -137,7 +182,11 @@ fn run() -> Result<(), Box<dyn Error>> {
         *byte = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16)?;
     }
     let budget = args[5].parse()?;
-    let gpu = args[6].strip_prefix("gpu:");
+    let gpu = if args[6].starts_with("hbm:") {
+        Some(args[6].as_str())
+    } else {
+        args[6].strip_prefix("gpu:")
+    };
     let workers = if args[6] == "auto" || gpu.is_some() {
         None
     } else {
@@ -204,7 +253,21 @@ fn run() -> Result<(), Box<dyn Error>> {
         #[cfg(feature = "gpu")]
         {
             let data = hyperl_engine::gpu::project(&projection, adapter, budget, &stop)?;
-            publish(Path::new(&args[7]), projection.shape(), &data, &stop)?;
+            publish(
+                Path::new(&args[7]),
+                projection.shape(),
+                data.len(),
+                &stop,
+                |file| {
+                    for chunk in data.chunks(1024 * 1024) {
+                        if stop.load(Ordering::Relaxed) {
+                            return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelled"));
+                        }
+                        file.write_all(chunk)?;
+                    }
+                    Ok(())
+                },
+            )?;
             println!("backend={adapter} output_bytes={}", data.len());
             return Ok(());
         }
@@ -217,8 +280,14 @@ fn run() -> Result<(), Box<dyn Error>> {
         plan.workers, plan.tensor_bytes, plan.output_bytes
     );
     if project {
-        let data = projection.execute(&stop)?;
-        publish(Path::new(&args[7]), projection.shape(), &data, &stop)?;
+        let output = Path::new(&args[7]);
+        publish(
+            output,
+            projection.shape(),
+            plan.output_bytes,
+            &stop,
+            |file| projection.write_tiled(file, 16 * 1024 * 1024, &stop),
+        )?;
     }
     Ok(())
 }

@@ -205,7 +205,7 @@ impl LargeData {
             !path_exists_no_follow(destination),
             "Destination exists; import never overwrites"
         );
-        require_streaming_headroom()?;
+        let _buffers = hyperl_memory::reserve(STREAM_BYTES)?;
         let key = read_key(key_file)?;
         let parent = destination
             .absolute_parent()
@@ -222,6 +222,7 @@ impl LargeData {
                     .with_context(|| format!("Cannot open source {}", source.display()))?;
                 let mut buffer = vec![0u8; CHUNK_BYTES];
                 loop {
+                    hyperl_memory::check(STREAM_BYTES)?;
                     let read = input
                         .read(&mut buffer)
                         .with_context(|| format!("Cannot read source {}", source.display()))?;
@@ -235,6 +236,7 @@ impl LargeData {
                         "Dataset limit exceeded"
                     );
                     digest.update(data);
+                    hyperl_memory::disk_check(&parent, data.len() as u64 + 4096)?;
                     writer.append(data, chunks)?;
                     chunks += 1;
                 }
@@ -272,7 +274,7 @@ impl LargeData {
             !path_exists_no_follow(destination),
             "Destination exists; export never overwrites"
         );
-        require_streaming_headroom()?;
+        let _buffers = hyperl_memory::reserve(STREAM_BYTES)?;
         let key = read_key(key_file)?;
         let parent = destination
             .absolute_parent()
@@ -288,6 +290,7 @@ impl LargeData {
             })?);
             let summary = {
                 let mut sink = |data: &[u8], _index: i32| -> Result<()> {
+                    hyperl_memory::disk_check(&parent, data.len() as u64)?;
                     output
                         .write_all(data)
                         .with_context(|| "Cannot write decrypted chunk")
@@ -330,7 +333,7 @@ impl LargeData {
             !path_exists_no_follow(destination),
             "Destination exists; rekey never overwrites"
         );
-        require_streaming_headroom()?;
+        let _buffers = hyperl_memory::reserve(STREAM_BYTES)?;
         let old_key = read_key(old_key_file)?;
         let new_key = read_key(new_key_file)?;
         ensure!(
@@ -346,6 +349,7 @@ impl LargeData {
                 let mut writer = DatasetWriter::create(&stage, &new_key)?;
                 let verified_summary = {
                     let mut sink = |data: &[u8], index: i32| -> Result<()> {
+                        hyperl_memory::disk_check(&parent, data.len() as u64 + 4096)?;
                         writer.append(data, index)
                     };
                     verified(directory, &old_key, max_bytes, &mut sink)?
@@ -406,7 +410,7 @@ fn read_key(file: &Path) -> Result<[u8; KEY_BYTES]> {
         is_regular_file_no_follow(file),
         "Expected an existing 32-byte AES key file"
     );
-    let bytes = fs::read(file).with_context(|| format!("Cannot read key file {}", file.display()))?;
+    let bytes = crate::read_bounded(file, KEY_BYTES).with_context(|| format!("Cannot read key file {}", file.display()))?;
     ensure!(
         bytes.len() == KEY_BYTES,
         "Expected an existing 32-byte AES key file"
@@ -423,7 +427,7 @@ fn read_id(dir: &Path) -> Result<String> {
         is_regular_file_no_follow(&file) && file_size(&file) == Some(36),
         "Expected an existing 36-byte dataset identity"
     );
-    let text = fs::read_to_string(&file).with_context(|| "Cannot read dataset identity")?;
+    let text = String::from_utf8(crate::read_bounded(&file, 36)?).context("Cannot read dataset identity")?;
     ensure!(
         is_uuid(&text),
         "Expected an existing 36-byte dataset identity"
@@ -652,7 +656,7 @@ fn open_manifest<'a>(
             is_regular_file_no_follow(&key_file) && file_size(&key_file) == Some(64),
             "Dataset key ID mismatch"
         );
-        let text = fs::read_to_string(&key_file).context("Cannot read dataset key ID")?;
+        let text = String::from_utf8(crate::read_bounded(&key_file, 64)?).context("Cannot read dataset key ID")?;
         ensure!(
             is_digest(&text) && text == key_id(key),
             "Dataset key ID mismatch"
@@ -685,6 +689,7 @@ fn verified(
     let mut digest = Sha256::new();
     let mut reader = open_manifest(directory, key)?;
     loop {
+        hyperl_memory::check(STREAM_BYTES)?;
         let text = match reader.next()? {
             Some(text) => text,
             None => break,
@@ -708,7 +713,9 @@ fn verified(
                         && file_size(&file) == Some(row.bytes as u64 + CHUNK_OVERHEAD as u64),
                     "Chunk length mismatch"
                 );
-                let encrypted = fs::read(&file).context("Cannot read chunk")?;
+                let expected = row.bytes as usize + CHUNK_OVERHEAD;
+                let encrypted = crate::read_bounded(&file, expected).context("Cannot read chunk")?;
+                ensure!(encrypted.len() == expected, "Chunk length mismatch");
                 let mut iv = [0u8; IV_BYTES];
                 iv.copy_from_slice(&encrypted[..IV_BYTES]);
                 let aad = aad_chunk(
@@ -1041,55 +1048,20 @@ pub fn random_uuid_v4() -> String {
     )
 }
 
-/// Bounded streaming headroom check. Mirrors
-/// `MemoryPlanner.requireStreamingHeadroom`, which requires 32 MiB of
-/// observed headroom before any encrypted dataset buffer is allocated.
-fn require_streaming_headroom() -> Result<()> {
-    const REQUIRED: u64 = 32 * 1024 * 1024;
-    let available = available_memory_bytes();
-    ensure!(
-        available >= REQUIRED,
-        "Insufficient observed memory headroom for bounded encrypted dataset buffers"
-    );
-    Ok(())
-}
-
-/// Observed free memory in bytes, or `u64::MAX` when it cannot be determined.
-fn available_memory_bytes() -> u64 {
-    #[cfg(target_os = "macos")]
-    {
-        if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
-            if let Some(value) = parse_meminfo_available(&text) {
-                return value;
-            }
-        }
-    }
-    #[cfg(target_os = "linux")]
-    {
-        if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
-            if let Some(value) = parse_meminfo_available(&text) {
-                return value;
-            }
-        }
-    }
-    u64::MAX
-}
-
-/// Parse `MemAvailable:` from a Linux-style `/proc/meminfo`.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-fn parse_meminfo_available(text: &str) -> Option<u64> {
-    for line in text.lines() {
-        if let Some(rest) = line.strip_prefix("MemAvailable:") {
-            let value: u64 = rest.trim().trim_end_matches(" kB").trim().parse().ok()?;
-            return Some(value * 1024);
-        }
-    }
-    None
-}
+const STREAM_BYTES: u64 = 32 * hyperl_memory::MIB;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oversized_sparse_key_is_rejected_before_reading() {
+        let dir=tempfile::tempdir().unwrap();
+        let path=dir.path().join("key");
+        fs::File::create(&path).unwrap().set_len(16*1024*1024).unwrap();
+        assert!(read_key(&path).is_err());
+        assert!(crate::read_bounded(&path, KEY_BYTES).is_err());
+    }
     use std::io::Write;
 
     fn temp_dir(prefix: &str) -> PathBuf {

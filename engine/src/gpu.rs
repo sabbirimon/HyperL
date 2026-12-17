@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-HyperL-Community-1.0
+mod memory;
 use super::{checkpoint, invalid, Encoding, Projection};
 use std::{
     io,
@@ -46,6 +47,7 @@ pub fn project(
 /// A single immutable F32 projection on one explicitly selected physical GPU.
 /// One mutable execution at a time keeps the readback buffer exclusive.
 pub struct ResidentProjection {
+    _host: hyperl_memory::Reservation,
     device: w::Device,
     queue: w::Queue,
     pipeline: w::ComputePipeline,
@@ -91,6 +93,10 @@ impl ResidentProjection {
         if charged > budget {
             return Err(invalid("GPU tensor and transfer buffers exceed budget"));
         }
+        let hbm = selected.starts_with("hbm:");
+        let selected = selected.strip_prefix("hbm:").unwrap_or(selected);
+        let device_bytes = (charged - p.plan.tensor_bytes) as u64;
+        let host = hyperl_memory::reserve(device_bytes + size as u64 + 16 * hyperl_memory::MIB)?;
         let mut matches = adapters().into_iter().filter(|(name, _)| name == selected);
         let (_, adapter) = matches
             .next()
@@ -101,6 +107,7 @@ impl ResidentProjection {
         let (device, queue) =
             pollster::block_on(adapter.request_device(&w::DeviceDescriptor::default(), None))
                 .map_err(io::Error::other)?;
+        memory::check(&adapter, &device, hbm, device_bytes)?;
         let limits = device.limits();
         let limit = (limits.max_storage_buffer_binding_size as u64).min(limits.max_buffer_size);
         if [p.x.data.len(), p.w.data.len(), size]
@@ -189,6 +196,7 @@ impl ResidentProjection {
         check_scopes(&device)?;
         checkpoint(stop)?;
         Ok(Self {
+            _host: host,
             device,
             queue,
             pipeline,
@@ -201,7 +209,9 @@ impl ResidentProjection {
 
     pub fn execute(&mut self, stop: &AtomicBool) -> io::Result<Vec<u8>> {
         checkpoint(stop)?;
+        hyperl_memory::check(8 * hyperl_memory::MIB)?;
         let Self {
+            _host: _,
             device,
             queue,
             pipeline,
@@ -240,7 +250,10 @@ impl ResidentProjection {
             scopes?;
             checkpoint(stop)?;
             let data = slice.get_mapped_range();
-            let mut output = Vec::with_capacity(data.len());
+            let mut output = Vec::new();
+            output
+                .try_reserve_exact(data.len())
+                .map_err(io::Error::other)?;
             for chunk in data.chunks(64 * 1024) {
                 checkpoint(stop)?;
                 if chunk

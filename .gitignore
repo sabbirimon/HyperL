@@ -39,3 +39,4 @@ android/probe/local.properties
 
 # macOS Finder metadata
 .DS_Store
+!crates/hyperl-memory/Cargo.lock

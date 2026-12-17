@@ -1,5 +1,11 @@
 # Standalone alpha validation
 
+## Local memory checks · 17 December 2026
+
+The 16 GiB Intel Mac passed 84 Rust CLI tests under the process-tree supervisor. The CLI tests include oversized input, bounded pattern matching and an allocation refusal. Four memory tests and five supervisor tests covered margins, invalid readings, overflow, shared limits, timeout and exit handling. The exact cause of prior growth in older test binaries remains unconfirmed.
+
+The native engine passed eight tests including simulated HBM admission, output tiling, cache integrity and cleanup. Two Studio tests, four Rust library tests and six CTest checks passed. Windows was cross-checked with Cargo. Android ARM64 ran [paired CPU and Vulkan jobs](R7_MAC_QUALIFICATION.md). No high-load Mac GPU or physical HBM test was run.
+
 [Mac and AQUOS R7 results](R7_MAC_QUALIFICATION.md) cover reusable Metal and Vulkan projections, CPU comparisons and five verified USB split jobs. The 256-square job finished sooner on the Mac alone. These changes are in source after Studio 2026.12.16.
 
 

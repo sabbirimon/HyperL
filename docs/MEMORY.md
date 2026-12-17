@@ -1,5 +1,35 @@
 # Memory-aware HyperL
 
+## Rust memory checks · 17 December 2026
+
+Run `hyperl-cli memory` for total and estimated available bytes, the working budget, minimum reserve and pressure. The ceiling applies to estimated use by the entire system. Hardware and other processes can change between samples. These checks provide admission and cancellation, without an OS guarantee.
+
+| Physical memory visible to the process | Desktop maximum | Android maximum |
+| --- | ---: | ---: |
+| Up to 4 GiB | 80% | 75% |
+| Over 4 through 8 GiB | 85% | 80% |
+| Over 8 through 16 GiB | 90% | 85% |
+| Over 16 GiB | 95% | 85% |
+
+`HYPERL_MAX_USAGE_PERCENT` accepts 50–95 and can only lower the device ceiling. Desktop jobs get at most half of the available space above the reserve. Android jobs get at most one third, limited further to one eighth of total memory or 512 MiB, whichever is smaller. Unknown RAM blocks new work. Under pressure the working budget falls to zero.
+
+The Mac estimate uses free and inactive pages together with the kernel pressure signal. Linux uses MemAvailable and visible cgroup memory limits. Windows checks physical and commit headroom. Android reads the phone's own MemAvailable. Encrypted dataset operations share in-process reservations, check RAM and storage at chunk boundaries, and cap reads of keys, metadata and chunks. See [guarded testing](BUILD_AND_TEST.md) before running large suites.
+
+### Native engine and Studio
+
+Use **Check memory** before a run. **RAM usage ceiling** affects this Studio session. The tensor byte budget remains a separate upper bound. The engine checks memory during input verification and every 250 ms during long CLI jobs. CPU projections use mapped input and a private staging file, producing at most 16 MiB per tile on desktop or 2 MiB on Android. Auto worker count can decrease with headroom. Explicit counts that exceed capacity are refused. A failed or cancelled job does not publish a partial output. Forced termination can leave temporary files behind.
+
+**Cache model** is opt-in. Select a trusted local folder that supports private files, locks and atomic publication. The model stays there unencrypted until you remove its SHA-256-named copy in `hyperl-cache-v1`. Each reuse verifies the digest. The quota covers the entire cache. Free space checks retain at least 5% of the volume on desktops and 10% on phones, with minimum reserves of 256 and 512 MiB. A cache hit is allowed without space for another copy. Do not use cloud-synced or shared folders for private models. Inputs must stay immutable while mapped. File-backed data still consumes page cache and can incur I/O latency.
+
+```sh
+hyperl-engine memory
+hyperl-engine cache MODEL.safetensors SHA256 PRIVATE_DIRECTORY QUOTA_BYTES
+```
+
+For dedicated high-bandwidth memory, use **Selected GPU has HBM** only after verifying the physical adapter. Alternatively change the `gpu:` prefix to `hbm:` on an exact adapter name for project or bench. The driver does not identify the memory technology here. This setting requires a discrete adapter plus a usable Metal working-set estimate or a Vulkan device-local heap with EXT_memory_budget. It rejects ambiguous heaps, missing telemetry and shared-memory adapters. Leave at least 20% of the reported GPU budget free. Metal counters are per device in this process and cannot describe all other clients. Ordinary GPU jobs without telemetry have a 32 MiB compatibility ceiling. No GPU memory is added to host RAM. The same user tensor budget still applies. Physical HBM execution remains unverified.
+
+## Historical JVM memory policy
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md)
 
 

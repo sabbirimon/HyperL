@@ -32,7 +32,56 @@ static void detach_input(ANativeActivity *activity, AInputQueue *queue) {
     AInputQueue_detachLooper(queue);
 }
 
+// This diagnostic is a separate native APK. Ask Android before starting it.
+static int has_headroom(ANativeActivity *activity) {
+    JNIEnv *env = activity->env;
+    if ((*env)->PushLocalFrame(env, 10) < 0) return 0;
+    int safe = 0;
+    jclass context = (*env)->GetObjectClass(env, activity->clazz);
+    if (!context) goto finish;
+    jmethodID service = (*env)->GetMethodID(env, context, "getSystemService",
+                                           "(Ljava/lang/String;)Ljava/lang/Object;");
+    if (!service) goto finish;
+    jstring name = (*env)->NewStringUTF(env, "activity");
+    if (!name) goto finish;
+    jobject manager = (*env)->CallObjectMethod(env, activity->clazz, service, name);
+    if ((*env)->ExceptionCheck(env) || !manager) goto finish;
+    jclass info = (*env)->FindClass(env, "android/app/ActivityManager$MemoryInfo");
+    if (!info) goto finish;
+    jmethodID ctor = (*env)->GetMethodID(env, info, "<init>", "()V");
+    if (!ctor) goto finish;
+    jobject stats = (*env)->NewObject(env, info, ctor);
+    if ((*env)->ExceptionCheck(env) || !stats) goto finish;
+    jclass cls = (*env)->GetObjectClass(env, manager);
+    if (!cls) goto finish;
+    jmethodID get = (*env)->GetMethodID(env, cls, "getMemoryInfo",
+                                      "(Landroid/app/ActivityManager$MemoryInfo;)V");
+    if (!get) goto finish;
+    (*env)->CallVoidMethod(env, manager, get, stats);
+    if ((*env)->ExceptionCheck(env)) goto finish;
+    jfieldID low = (*env)->GetFieldID(env, info, "lowMemory", "Z");
+    if (!low) goto finish;
+    jfieldID avail = (*env)->GetFieldID(env, info, "availMem", "J");
+    if (!avail) goto finish;
+    jfieldID threshold = (*env)->GetFieldID(env, info, "threshold", "J");
+    if (!threshold) goto finish;
+    safe = !(*env)->GetBooleanField(env, stats, low) &&
+           (*env)->GetLongField(env, stats, avail) - (*env)->GetLongField(env, stats, threshold) > 64LL*1024*1024;
+finish:
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        safe = 0;
+    }
+    (*env)->PopLocalFrame(env, NULL);
+    return safe;
+}
+
 static void report(ANativeActivity *activity) {
+    if (!has_headroom(activity)) {
+        __android_log_print(ANDROID_LOG_WARN,"HyperL","Skipped CPU diagnostic, insufficient or unknown memory");
+        ANativeActivity_finish(activity);
+        return;
+    }
     enum { rows = 64, cols = 128, repeats = 32 };
     float weights[rows * cols], input[cols], result[rows];
     for (int c = 0; c < cols; ++c) input[c] = (float)(c % 4);

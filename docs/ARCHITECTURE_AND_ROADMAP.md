@@ -1,5 +1,9 @@
 # HyperL native compute SDK roadmap and next-agent handoff
 
+## Memory safeguards · 17 December 2026
+
+[Device margins, bounded projection storage and HBM admission](MEMORY.md) are in the local native source. [Validation](VALIDATION.md) includes the small Mac and Android pair test. Next steps include testing the HBM policy on known HBM hardware, validating Windows at runtime, and coordinating reservations between independent supervisors.
+
 [Mac and AQUOS R7 results](R7_MAC_QUALIFICATION.md) cover reusable Metal and Vulkan projections, CPU comparisons and five verified USB split jobs. The 256-square job finished sooner on the Mac alone. These changes are in source after Studio 2026.12.16.
 
 

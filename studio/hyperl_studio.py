@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, ttk, simpledialog
 
 
 def engine_path():
@@ -65,21 +65,24 @@ def command(values, action):
     exe = Path(values["engine"])
     if not exe.is_file():
         raise ValueError("Choose the HyperL engine executable.")
-    if action == "processors":
+    if action in ("processors", "memory"):
         return [str(exe.resolve()), action]
-    if action not in ("plan", "project", "bench"):
+    if action not in ("plan", "project", "bench", "cache"):
         raise ValueError("Unknown operation.")
     if not Path(values["model"]).is_file():
         raise ValueError("Choose an immutable SafeTensors file.")
     if not re.fullmatch(r"[A-Fa-f0-9]{64}", values["digest"]):
         raise ValueError("Enter the expected 64-character SHA-256.")
+    if action == "cache":
+        return [str(exe.resolve()), "cache", values["model"], values["digest"],
+                values["cache_dir"], str(values["quota"] * 1048576)]
     if not all(values[k] for k in ("input", "weight")):
         raise ValueError("Enter both tensor names.")
     budget = int(values["budget"])
     if budget <= 0:
         raise ValueError("Enter a positive memory budget in MiB.")
     device = values["device"]
-    if action == "plan" and device.startswith("gpu:"):
+    if action == "plan" and device.startswith(("gpu:", "hbm:")):
         raise ValueError("GPU admission runs on the selected adapter during projection.")
     args = [str(exe.resolve()), action, values["model"], values["digest"], values["input"],
             values["weight"], str(budget * 1048576), device]
@@ -190,6 +193,21 @@ class Studio:
         compare = ttk.Button(pane, text="Compare selected GPU with CPU", command=lambda: self.start("compare"))
         compare.grid(row=13, columnspan=3, sticky="w", pady=4)
         self.actions.append(compare)
+        resources = ttk.Frame(pane)
+        resources.grid(row=14, columnspan=3, sticky="w", pady=4)
+        for text, action in [("Check memory", "memory"), ("Cache model…", "cache")]:
+            button = ttk.Button(resources, text=text, command=lambda a=action: self.start(a))
+            button.pack(side="left", padx=(0, 6))
+            self.actions.append(button)
+        self.hbm = tk.BooleanVar(value=False)
+        ttk.Checkbutton(resources, text="Selected GPU has HBM · require live budget", variable=self.hbm).pack(side="left")
+        safety = ttk.Frame(pane)
+        safety.grid(row=15,columnspan=3,sticky="w",pady=4)
+        ttk.Label(safety, text="RAM usage ceiling").pack(side="left")
+        self.ceiling = tk.StringVar(value="Auto")
+        ttk.Combobox(safety, textvariable=self.ceiling, values=["Auto","95","90","85","80","75","70","60","50"],
+                     state="readonly", width=6).pack(side="left",padx=6)
+        ttk.Label(safety, text="Device limits still apply · 95% maximum").pack(side="left")
         self.comparison = None
         self.stop = ttk.Button(tools, text="Cancel", command=self.cancel, state="disabled")
         self.stop.pack(side="left")
@@ -224,8 +242,26 @@ class Studio:
             return
         values = {k: v.get() for k, v in self.fields.items()}
         try:
+            if action == "cache":
+                directory = filedialog.askdirectory(title="Choose private storage for an unencrypted model copy")
+                if not directory:
+                    return
+                usage = shutil.disk_usage(directory)
+                reserve = max(256 * 1048576, (usage.total + 19) // 20)
+                room = max(0, usage.free - reserve) // 1048576
+                quota = simpledialog.askinteger("Model cache",
+                    f"{room:,} MiB available for new data after reserving {reserve / 1048576:,.0f} MiB.\n"
+                    "Set the total cache limit in MiB. Copies stay on this drive until you delete them.",
+                    minvalue=1, initialvalue=max(1, min(4096, room)))
+                if not quota:
+                    return
+                values.update(cache_dir=directory, quota=quota)
+            if self.hbm.get() and action in ("bench", "project", "compare", "plan"):
+                if not values["device"].startswith(("gpu:", "hbm:")):
+                    raise ValueError("Select a dedicated GPU whose HBM technology you have verified.")
+                values["device"] = "hbm:" + values["device"].split(":", 1)[1]
             if action == "compare":
-                if not values["device"].startswith("gpu:"):
+                if not values["device"].startswith(("gpu:", "hbm:")):
                     raise ValueError("Find processors and select a GPU to compare.")
                 args = command(dict(values, device="auto"), "bench")
                 self.comparison = None
@@ -241,17 +277,21 @@ class Studio:
             # File-backed output keeps device discovery from blocking on full pipes.
             self.log = tempfile.TemporaryFile()
             try:
-                self.process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=self.log,
+                env = os.environ.copy()
+                if self.ceiling.get() != "Auto":
+                    env["HYPERL_MAX_USAGE_PERCENT"] = str(min(int(self.ceiling.get()),
+                        int(env.get("HYPERL_MAX_USAGE_PERCENT", "95"))))
+                self.process = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=self.log,
                                                 stderr=subprocess.STDOUT, creationflags=(
                                                     subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0))
-            except OSError:
+            except (OSError,ValueError):
                 self.log.close()
                 raise
         except (ValueError, OSError) as err:
             self.status.set(str(err))
             return
         self.cancelled = False
-        self.status.set({"compare":"Measuring CPU and the selected GPU…", "migrate": "Translating CUDA source…", "processors": "Discovering processors…", "plan": "Verifying model and planning…",
+        self.status.set({"memory": "Checking available memory…", "cache": "Verifying the model cache…", "compare":"Measuring CPU and the selected GPU…", "migrate": "Translating CUDA source…", "processors": "Discovering processors…", "plan": "Verifying model and planning…",
                          "project": "Running projection…", "bench": "Measuring 10 warm projections on the selected processor…"}[action])
         for button in self.actions:
             button.state(["disabled"])
@@ -285,11 +325,31 @@ class Studio:
                     result = recommendation(self.comparison, result, values["device"])
             except (ValueError, OSError) as err:
                 result = str(err)
+        if code == 0 and action == "memory":
+            try:
+                info = dict(item.split("=", 1) for item in result.split())
+                total, available, budget = [int(info[k]) / 1048576 for k in
+                                            ("total_bytes", "available_bytes", "budget_bytes")]
+                result = (f"{total:,.0f} MiB total  ·  {available:,.0f} MiB available  ·  "
+                          f"{budget:,.0f} MiB working budget\n"
+                          f"{info['max_usage_percent']}% usage ceiling  ·  "
+                          f"{int(info['reserve_bytes'])/1048576:,.0f} MiB minimum reserve  ·  "
+                          f"{int(info['protected_bytes'])/1048576:,.0f} MiB left for other apps")
+                if not budget:
+                    result += "\nLow memory. New work is paused."
+            except (KeyError, ValueError):
+                result = "Memory report unavailable. Check the engine version."
+        if code == 0 and action == "cache":
+            if Path(result).is_file():
+                self.fields["model"].set(result)
+                result = "Using verified cached model at " + result
+            else:
+                result = "Cache path unavailable."
         if code == 0 and action == "processors":
-            self.devices["values"] = ["auto"] + [s for s in result.splitlines() if s.startswith("gpu:")]
+            self.devices["values"] = ["auto"] + [s for s in result.splitlines() if s.startswith(("gpu:", "hbm:"))]
         if code == 0 and action in ("plan", "project"):
             try:
-                save_settings(self.settings, values)
+                save_settings(self.settings, dict(values, device=self.fields["device"].get()))
             except OSError as err:
                 result += f"\nSettings could not be saved: {err}"
         self.status.set(result or ("Finished" if code == 0 else f"Engine exited with code {code}"))

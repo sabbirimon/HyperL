@@ -171,6 +171,8 @@ pub fn transcode(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    let _buffers = hyperl_memory::reserve(8 * hyperl_memory::MIB)?;
+    hyperl_memory::disk_check(parent, if pack.is_none() { size } else { 0 })?;
     let mut out = NamedTempFile::new_in(parent)?;
     let mut plain = Sha256::new();
     let mut wire = Sha256::new();
@@ -183,6 +185,10 @@ pub fn transcode(
     let mut remaining = size;
     while remaining > 0 {
         checkpoint(stop)?;
+        if (size - remaining) % (16 * hyperl_memory::MIB) == 0 {
+            hyperl_memory::check(8 * hyperl_memory::MIB)?;
+            hyperl_memory::disk_check(parent, remaining.min(32 * hyperl_memory::MIB))?;
+        }
         let len = remaining.min(BLOCK as u64) as usize;
         if let Some(codec) = pack {
             let mut data = vec![0; len];

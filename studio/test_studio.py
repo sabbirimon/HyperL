@@ -57,6 +57,16 @@ class StudioTest(unittest.TestCase):
                 self.assertIsNone(panel.process)
                 return panel.status.get()
 
+            self.assertIn("working budget", run("memory"))
+            panel.ceiling.set("70")
+            self.assertIn("70% usage ceiling", run("memory"))
+            panel.ceiling.set("Auto")
+            with patch.object(studio.filedialog, "askdirectory", return_value=tmp), patch("tkinter.simpledialog.askinteger", return_value=1):
+                self.assertIn("verified cached model", run("cache"))
+            self.assertEqual(Path(panel.fields["model"].get()).read_bytes(), raw)
+            panel.hbm.set(True)
+            self.assertIn("dedicated GPU", run("project"))
+            panel.hbm.set(False)
             self.assertIn("logical_processors=", run("processors"))
             self.assertIn("workers=1", run("plan"))
             metrics = dict(field.split("=", 1) for field in run("bench").split())
