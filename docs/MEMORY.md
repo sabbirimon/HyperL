@@ -1,5 +1,22 @@
 # Memory-aware HyperL
 
+## Rust memory checks · 17 December 2026
+
+Run `hyperl-cli memory` for total and estimated available bytes, the working budget, minimum reserve and pressure. The ceiling applies to estimated use by the entire system. Hardware and other processes can change between samples. These checks provide admission and cancellation, without an OS guarantee.
+
+| Physical memory visible to the process | Desktop maximum | Android maximum |
+| --- | ---: | ---: |
+| Up to 4 GiB | 80% | 75% |
+| Over 4 through 8 GiB | 85% | 80% |
+| Over 8 through 16 GiB | 90% | 85% |
+| Over 16 GiB | 95% | 85% |
+
+`HYPERL_MAX_USAGE_PERCENT` accepts 50–95 and can only lower the device ceiling. Desktop jobs get at most half of the available space above the reserve. Android jobs get at most one third, limited further to one eighth of total memory or 512 MiB, whichever is smaller. Unknown RAM blocks new work. Under pressure the working budget falls to zero.
+
+The Mac estimate uses free and inactive pages together with the kernel pressure signal. Linux uses MemAvailable and visible cgroup memory limits. Windows checks physical and commit headroom. Android reads the phone's own MemAvailable. Encrypted dataset operations share in-process reservations, check RAM and storage at chunk boundaries, and cap reads of keys, metadata and chunks. See [guarded testing](BUILD_AND_TEST.md) before running large suites.
+
+## JVM memory policy
+
 The standalone alpha observes its JVM heap limit/usage and, when exposed by the
 JDK management interface, operating-environment total/free memory. These values
 can describe a container rather than a physical host. They are a timestamp-free

@@ -1,5 +1,9 @@
 # Standalone alpha validation
 
+## Local memory checks · 17 December 2026
+
+The 16 GiB Intel Mac passed 84 Rust CLI tests under the process-tree supervisor. The CLI tests include oversized input, bounded pattern matching and an allocation refusal. Four memory tests and five supervisor tests covered margins, invalid readings, overflow, shared limits, timeout and exit handling. The exact cause of prior growth in older test binaries remains unconfirmed.
+
 ## SDK and accelerator selection — 2026-11-14
 
 On Intel macOS 15.8.3, **111 Python script tests**, **5 CTest cases**, the installed

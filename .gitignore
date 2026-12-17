@@ -12,3 +12,6 @@ __pycache__/
 
 python/build/
 python/*.egg-info/
+
+# Rust build artifacts
+target/
