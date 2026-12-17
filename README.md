@@ -1,5 +1,7 @@
 <div align="center">
 
+**Source preview** · [Write a kernel and diagnose a run](docs/PROGRAMMING_AND_DIAGNOSTICS.md) · [SQLite and DuckDB](docs/DATABASES.md)
+
 # HyperL
 
 ### Model execution, sharding and heterogeneous compute

@@ -1,5 +1,7 @@
 # Troubleshooting and debugging HyperL
 
+**Current native preview** · [Write a kernel and diagnose a run](PROGRAMMING_AND_DIAGNOSTICS.md) · [SQLite and DuckDB](DATABASES.md)
+
 Updated 2026-10-24. Match diagnostics to your exact commit/release. Alpha.5 binaries
 do not include all alpha.6 commands. [Programming guide](PROGRAMMING_GUIDE.md) ·
 [build runbook](BUILD_AND_TEST.md) · [validation evidence](VALIDATION.md).
