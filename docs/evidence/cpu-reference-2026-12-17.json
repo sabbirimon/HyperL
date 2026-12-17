@@ -1,0 +1,84 @@
+{
+  "engine_sha256": "07b3f8ac2d24f60c485bd505a9d8b1f0b5a53e35a91bf324236d7abc89634075",
+  "host": "macOS-10.16-x86_64-i386-64bit",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "cold_runs": 3,
+  "warm_runs": 20,
+  "fixtures": [
+    {
+      "size": 16,
+      "file_sha256": "eae487fb3d37ca64c87246640277a8a49b7d867b0cdfe63dd87cb6db1210ab36",
+      "input_sha256": "12ec8c547d03db504022cc4145a2d418e5a46df093ae146b58fe17485389f183",
+      "weights_sha256": "da0e2eaf7b885747635774771b9ad41f8e066de17a10e5f48319340a40555681",
+      "output_sha256": "6eca8706b9f40430c3e491ed1722abf66a2a7bcb69dca467c882e0bd50de9d11",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 33.6689,
+          "workers": 1,
+          "setup_ms": 0.171307,
+          "median_ms": 0.013965,
+          "p95_ms": 0.015151
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 31.7149,
+          "workers": 1,
+          "setup_ms": 0.185622,
+          "median_ms": 0.015943,
+          "p95_ms": 0.017325
+        }
+      ]
+    },
+    {
+      "size": 64,
+      "file_sha256": "a412faf922deec3f044f3d258e7d0fa43df5d412247dc27c891413ca93c93b2f",
+      "input_sha256": "c3e6e8c669d2f8a475892c78f055bc584429ca810752138fd46baa50555dd33d",
+      "weights_sha256": "19dd7f991274135109b75839ea8e9fcce50df320579889d469c888182387f194",
+      "output_sha256": "11268892f87d240b039bd51e921b4e5d26dc14ed099f3f38de81edac0d52b162",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 31.8468,
+          "workers": 1,
+          "setup_ms": 0.336537,
+          "median_ms": 0.241403,
+          "p95_ms": 0.25896
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 34.0247,
+          "workers": 8,
+          "setup_ms": 0.338048,
+          "median_ms": 0.249578,
+          "p95_ms": 0.400097
+        }
+      ]
+    },
+    {
+      "size": 256,
+      "file_sha256": "ad45e35dced5bf9bba822681be64fd1f4e21e5f57e16ab6eb70cec1fa6097fe4",
+      "input_sha256": "c5fff96c389de973f174a3889ce94f240ead6ddf64c34ecba47c09c79229906f",
+      "weights_sha256": "3db975e7fd9461cca8281464eacc2a081e49d2925b1677e3493347406a87cc9c",
+      "output_sha256": "c24ef82682ce3fd67774780c43cbf3f9304cc3076d257ed93f698331ed65e7c8",
+      "results": [
+        {
+          "device": "1",
+          "cold_median_ms": 54.5757,
+          "workers": 1,
+          "setup_ms": 2.861641,
+          "median_ms": 15.97471,
+          "p95_ms": 16.90694
+        },
+        {
+          "device": "auto",
+          "cold_median_ms": 35.6421,
+          "workers": 16,
+          "setup_ms": 3.182954,
+          "median_ms": 1.625992,
+          "p95_ms": 2.268683
+        }
+      ]
+    }
+  ]
+}

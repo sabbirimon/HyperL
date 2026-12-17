@@ -1,5 +1,9 @@
 # HyperL native compute SDK roadmap and next-agent handoff
 
+## Vector programming and pairing · 17 December 2026
+
+Start with the [current delivery review](STATUS_AND_GAPS.md) for updated acceptance criteria. The CPU reference replay now covers all three square fixtures. A [Python kernel](PROGRAMMING_AND_DIAGNOSTICS.md) can run on one target or be divided between two local backends. Next qualify physical accelerator pairs, explicit buffer lifetimes, cancellation and recovery under pressure. Keep the measured single-device path available when transfer costs dominate.
+
 ## Memory safeguards · 17 December 2026
 
 [Device margins, bounded projection storage and HBM admission](MEMORY.md) are in the local native source. [Validation](VALIDATION.md) includes the small Mac and Android pair test. Next steps include testing the HBM policy on known HBM hardware, validating Windows at runtime, and coordinating reservations between independent supervisors.

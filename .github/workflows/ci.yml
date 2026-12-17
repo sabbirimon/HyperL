@@ -28,6 +28,19 @@ jobs:
       - run: cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build/native --config Release --parallel 4
       - run: ctest --test-dir build/native -C Release --output-on-failure
+      - name: Verify vector kernels and SQLite and DuckDB adapters
+        if: runner.os == 'Linux'
+        env:
+          HYPERL_TEST_CPU: ${{ github.workspace }}/build/native/libhyperl_cpu_runtime.so
+          PYTHONPATH: python
+          OMP_NUM_THREADS: '1'
+        run: |
+          python -m pip install --only-binary=:all: duckdb==2.0.1
+          python -m unittest discover -s python/tests -p test_vectors.py -v
+          python -m unittest discover -s python/tests -p test_database.py -v
+          python examples/vector_demo.py
+          python examples/database_batches.py sqlite
+          python examples/database_batches.py duckdb
       - run: python scripts/generate_contract.py --check
       - run: cargo build --release --locked --manifest-path engine/Cargo.toml --features gpu
       - run: python scripts/test_cuda_migrate.py

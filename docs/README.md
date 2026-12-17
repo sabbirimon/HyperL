@@ -1,5 +1,7 @@
 # HyperL documentation index
 
+[Write a kernel and diagnose a run](PROGRAMMING_AND_DIAGNOSTICS.md) · [SQLite and DuckDB](DATABASES.md) · [Delivery review and remaining work](STATUS_AND_GAPS.md)
+
 ## Current development index
 
 The [HyperL roadmap and next-agent handoff](ARCHITECTURE_AND_ROADMAP.md) tracks measured CPU and Metal execution, the resident-worker milestone, model accuracy, Goose evaluation and remaining accelerator qualification.

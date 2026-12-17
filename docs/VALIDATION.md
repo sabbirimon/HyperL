@@ -1,5 +1,11 @@
 # Standalone alpha validation
 
+## SDK and database checks · 17 December 2026
+
+On Intel macOS 15.8.3, both source branches passed five vector tests and seven database tests, including odd partitions, unavailable target rejection, failure propagation, stale review, uniqueness conflicts and numeric SQLite and DuckDB batches. Nine earlier Python preview checks passed per branch. The CUDA rejection passed and physical dispatch was skipped. Pairing used native CPU and PyTorch CPU on one Mac. No CUDA, ROCm or Intel XPU device was qualified.
+
+After the serde_json update, eight engine checks passed and one physical GPU test was skipped. Six CTest checks and both installed SDK consumers passed. The scripts suite ran 138 checks with nine skips. The Intel wheel loaded in an isolated Python 3.12 environment. The [CPU reference](evidence/cpu-reference-2026-12-17.json) records three cold and 20 warm runs per shape and worker selection. The test interpreter reported the legacy macOS compatibility label 10.16. The system version was verified independently with sw_vers. See [remaining risks](STATUS_AND_GAPS.md).
+
 ## Local memory checks · 17 December 2026
 
 The 16 GiB Intel Mac passed 84 Rust CLI tests under the process-tree supervisor. The CLI tests include oversized input, bounded pattern matching and an allocation refusal. Four memory tests and five supervisor tests covered margins, invalid readings, overflow, shared limits, timeout and exit handling. The exact cause of prior growth in older test binaries remains unconfirmed.

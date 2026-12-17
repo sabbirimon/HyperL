@@ -1,5 +1,7 @@
 # Programming with HyperL
 
+**Current native preview** · [Write a kernel and diagnose a run](PROGRAMMING_AND_DIAGNOSTICS.md) · [SQLite and DuckDB](DATABASES.md) · [Delivery review and remaining work](STATUS_AND_GAPS.md)
+
 [CUDA migration and accelerator support](CUDA_MIGRATION.md) covers CUDA project migration, portable kernel compilation, vendor SDK requirements and hardware results.
 
 

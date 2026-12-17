@@ -1,5 +1,7 @@
 # HyperL™
 
+**Source preview** · [Write a kernel and diagnose a run](docs/PROGRAMMING_AND_DIAGNOSTICS.md) · [SQLite and DuckDB](docs/DATABASES.md) · [Delivery review and remaining work](docs/STATUS_AND_GAPS.md)
+
 ## Download HyperL Studio · 16 December 2026
 
 **[Windows x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Windows-X64.zip) · [Linux x64 (glibc 2.43+)](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Linux-X64.zip) · [Mac · Apple silicon (macOS 26+)](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-ARM64.zip) · [Mac · Intel](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-Intel.zip)**
