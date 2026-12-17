@@ -1171,7 +1171,7 @@ mod tests {
             workers: vec![WorkerEndpoint {
                 id: "a".to_string(),
                 origin: "http://127.0.0.1:8091".to_string(),
-                token_file: "/tmp/token".to_string(),
+                token_file: std::env::temp_dir().join("token").to_string_lossy().into_owned(),
             }],
             max_parallelism: 1,
             shard_elements: Some(3),
@@ -1197,7 +1197,7 @@ mod tests {
         trailing_slash.workers.push(WorkerEndpoint {
             id: "b".to_string(),
             origin: "http://127.0.0.1:8091/".to_string(),
-            token_file: "/tmp/token2".to_string(),
+            token_file: std::env::temp_dir().join("token2").to_string_lossy().into_owned(),
         });
         assert!(trailing_slash.validate().is_err());
     }
@@ -1209,7 +1209,7 @@ mod tests {
             workers: vec![WorkerEndpoint {
                 id: "a".to_string(),
                 origin: "http://127.0.0.1:8091".to_string(),
-                token_file: "/tmp/token".to_string(),
+                token_file: std::env::temp_dir().join("token").to_string_lossy().into_owned(),
             }],
             max_parallelism: 1,
             shard_elements: None,
