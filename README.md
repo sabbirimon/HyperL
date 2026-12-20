@@ -4,9 +4,9 @@ HyperL is a native compute engine and SDK for tensor workloads. Its Rust engine 
 
 ## Download HyperL Studio · 16 December 2026
 
-**[Windows x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Windows-X64.zip) · [Linux x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Linux-X64.zip) · [Mac · Apple silicon](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-ARM64.zip) · [Mac · Intel](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-Intel.zip)**
+**[Windows x64](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Windows-X64.zip) · [Linux x64 (glibc 2.43+)](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-Linux-X64.zip) · [Mac · Apple silicon (macOS 26+)](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-ARM64.zip) · [Mac · Intel](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-Studio-macOS-Intel.zip)**
 
-Extract the entire ZIP. Start **HyperL-Studio.exe** on Windows or **./HyperL-Studio** on Linux and macOS. The native engine, Qwen model and CPU inference server work offline. Run `--local-check` to test generation. The separate C/C++ SDK archive targets Intel macOS.
+Extract the entire ZIP. Start **HyperL-Studio.exe** on Windows or **./HyperL-Studio** on Linux and macOS. The native engine, Qwen model and CPU inference server work offline. Run `--local-check` to test generation. The [separate C/C++ SDK archive for Intel macOS](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/HyperL-native-SDK-macOS-Intel.tar.gz) includes C and C++ examples and a Metal test.
 
 [Release notes and other platforms](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [SHA-256 checksums](https://github.com/sabbirimon/HyperL/releases/download/studio-2026.12.16/SHA256SUMS.txt)  
 These portable desktop builds have no publisher signature or Apple notarization. Earlier preview and extension instructions below apply to their listed versions.
@@ -19,14 +19,14 @@ These portable desktop builds have no publisher signature or Apple notarization.
 
 | Capability | Verified result |
 | --- | --- |
-| **Native SDK and offline Studio** | The extracted Intel Mac SDK ran C, C++20 and Goose examples. Studio generated a reply offline using its bundled CPU model. [SDK and Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/native-sdk-2026.12.14) · [SDK guide](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/NATIVE_SDK.md) |
+| **Native SDK and offline Studio** | The extracted Intel Mac SDK ran C, C++20 and Goose examples. Studio generated a reply offline using its bundled CPU model. [SDK and Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [SDK guide](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/NATIVE_SDK.md) |
 | **CUDA sample translated to Metal** | The generated addition kernel produced all 137 expected sums and preserved 55 guard values on both an Intel UHD Graphics 630 and an AMD Radeon Pro 560X. [Packaged Studio audit](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/VALIDATION.md#packaged-studio-audit--14-december-2026) |
 | **AMD ROCm / HIP** | HyperL translated the same CUDA sample to HIP source. Compiling and running it on a supported AMD Linux GPU is the next ROCm milestone. [ROCm qualification plan](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md#amd-rocm-qualification) |
 
 **What comes next.** Reproduce the 16, 64 and 256 square projection benchmarks before implementing a persistent worker. Record output hashes and cold and warm timings so the worker can be compared on the same inputs. [Implementation roadmap](https://github.com/sabbirimon/HyperL/blob/feature/native-mlir-engine/docs/ARCHITECTURE_AND_ROADMAP.md#start-here-next-session) · [Product guide](https://imon.com.bd/hyperl/)
 
 
-[Native CPU downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Illustrated guide and benchmarks](https://imon.com.bd/hyperl/) · [Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6) · [Validation](docs/VALIDATION.md)
+[Native CPU downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1) · [Illustrated guide and benchmarks](https://imon.com.bd/hyperl/) · [Studio downloads](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) · [Validation](docs/VALIDATION.md)
 
 ## Run your first CPU projection
 
@@ -62,7 +62,7 @@ On Windows, use `.\hyperl-engine.exe` and assign the quoted digest to `$SHA`. Th
 
 ## Studio and the classic CLI
 
-**Desktop Studio.** The alpha.6 release includes Linux x64, macOS ARM64 and Windows x64 archives. Download the archive for your system and compare its SHA-256 with the published checksums before extracting it. [Studio downloads and checksums](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.6)
+**Desktop Studio** uses portable archives. [Download Studio and its checksums](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16). Verify the matching SHA-256 before extracting to a new folder. Keep your previous folder until the new build passes the [offline and SDK checks](docs/USER_GUIDE.md#check-studio-and-the-intel-mac-sdk).
 
 **Classic CLI.** To run the vector example below, use the alpha.5 CLI distribution and Java 17 or later. From the extracted directory, run these commands on Linux or macOS. [CLI archives](https://github.com/sabbirimon/HyperL/releases/tag/v0.1.0-alpha.5)
 

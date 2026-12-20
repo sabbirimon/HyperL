@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import ctypes as c
 import math
+from itertools import islice
 import re
 from collections.abc import Mapping, Sequence
 from .contract import (MAX_VECTOR_ELEMENTS, MAX_RETAINED_ELEMENTS, MAX_INPUTS,
@@ -15,19 +16,36 @@ MAX_RETAINED = MAX_RETAINED_ELEMENTS
 _NAME = re.compile(IDENTIFIER_PATTERN)
 
 
-def f32(values):
-    """Explicit finite f32 conversion/copy from a sized sequence, never a generator."""
-    if not isinstance(values, (Sequence, array)) or isinstance(values, (str, bytes)):
+def _f32_length(values):
+    if not isinstance(values, (Sequence, array)) or isinstance(values, (str, bytes, bytearray)):
         raise TypeError("f32 requires a sized numeric sequence")
-    if not 1 <= len(values) <= MAX_VECTOR:
+    count = len(values)
+    if not 1 <= count <= MAX_VECTOR:
         raise ValueError("vector length must be 1..262144")
+    return count
+
+
+def _snapshot_f32(values, expected):
+    # A mutable or custom sequence can yield more than its declared length.
+    # Read only the admitted values and probe once for an unexpected extra item.
+    if _f32_length(values) != expected:
+        raise ValueError("vector length changed after planning")
+    iterator = iter(values)
     try:
-        result = array("f", values)
+        result = array("f", islice(iterator, expected))
     except (OverflowError, TypeError, ValueError) as exc:
         raise ValueError("values must be representable finite f32") from exc
+    end = object()
+    if len(result) != expected or next(iterator, end) is not end:
+        raise ValueError("vector length changed during conversion")
     if result.itemsize != 4 or not all(math.isfinite(v) for v in result):
         raise ValueError("values must be representable finite f32")
     return result
+
+
+def f32(values):
+    """Explicit finite f32 conversion/copy from a sized sequence, never a generator."""
+    return _snapshot_f32(values, _f32_length(values))
 
 
 @dataclass(frozen=True)
@@ -88,9 +106,14 @@ class Program:
         lengths = {}
         for name in self.inputs:
             value = values[name]
-            if not isinstance(value, array) or value.typecode != "f" or value.itemsize != 4 or not 1 <= len(value) <= MAX_VECTOR:
+            if not isinstance(value, array) or value.typecode != "f" or value.itemsize != 4:
                 raise ValueError("input must be a bounded array('f'); convert explicitly with f32/interop")
-            lengths[name] = len(value)
+            lengths[name] = _f32_length(value)
+        return self._plan_lengths(lengths)
+
+    def _plan_lengths(self, lengths):
+        """Compute graph storage before allocating any input copies."""
+        lengths = dict(lengths)
         retained = sum(lengths.values())
         for step in self.steps:
             a = lengths[step.inputs[0]]
@@ -150,9 +173,10 @@ class NativeCpu:
         if (not isinstance(values, array) or values.typecode != 'f' or
                 values.itemsize != 4 or not 1 <= len(values) <= MAX_VECTOR):
             raise ValueError("convert bounded values explicitly with f32")
-        if 8 * len(values) + 65540 > self.budget_bytes:
+        count = _f32_length(values)
+        if 8 * count + 65540 > self.budget_bytes:
             raise MemoryError('precise sum snapshot exceeds selected budget')
-        owned = f32(values)
+        owned = _snapshot_f32(values, count)
         buffer = (c.c_float * len(owned)).from_buffer(owned)
         vector = _Vector(buffer, len(owned))
         output = c.c_float(0)
@@ -183,7 +207,7 @@ class NativeCpu:
         if estimate > self.budget_bytes:
             raise MemoryError("native array/workspace estimate exceeds selected budget")
         # Private copies pin ctypes buffers and prevent caller mutation during native work.
-        copies = [f32(inputs[name]) for name in program.inputs]
+        copies = [_snapshot_f32(inputs[name], lengths[name]) for name in program.inputs]
         buffers = [(c.c_float * len(v)).from_buffer(v) for v in copies]
         vectors = (_Vector * len(copies))(*[_Vector(buf, len(v)) for buf, v in zip(buffers, copies)])
         ids = {name: i for i, name in enumerate(program.inputs)}

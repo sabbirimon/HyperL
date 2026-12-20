@@ -3,6 +3,33 @@
 For the standalone CPU release, download the native engine for your system, extract it and run `hyperl-engine processors`. [Install the native engine and run a projection](PUBLIC_NATIVE_ENGINE.md) · [Engine downloads](https://github.com/sabbirimon/HyperL/releases/tag/engine-v0.2.1)
 
 
+## Check Studio and the Intel Mac SDK
+
+Get the archive for your platform and SHA256SUMS.txt from the [same Studio release](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16). On macOS compare the output of `shasum -a 256 ARCHIVE` with the line for that exact filename. On Linux use `sha256sum ARCHIVE`. On Windows use `Get-FileHash ARCHIVE -Algorithm SHA256`. Stop if the values differ. These checks detect damaged or changed files. The portable releases lack publisher signatures and Apple notarization.
+
+Extract the whole desktop ZIP into a fresh folder. Run `./HyperL-Studio --local-check` there, or `.\HyperL-Studio.exe --local-check` on Windows. Expect a CPU reply and a positive token count. Use `./hyperl-engine processors` to list devices. Listing a device does not run a GPU workload. To roll back, close Studio and reopen the previous folder.
+
+The **separate Intel macOS SDK** includes a CMake example. Run these commands inside the extracted HyperL-SDK directory. CMake 3.20 or newer and a C++20 compiler are required.
+
+```sh
+cmake -S examples/sdk-cmake -B consumer-build -DCMAKE_PREFIX_PATH="$PWD"
+cmake --build consumer-build
+ctest --test-dir consumer-build --output-on-failure
+./consumer-build/hyperl_example
+./consumer-build/hyperl-tensor-example
+./bin/hyperl-metal --probe
+```
+
+The C example prints `0 6 12` and the C++ projection returns `31`. For an explicit Metal run, replace DEVICE with the exact name from the probe.
+
+```sh
+./bin/hyperl-cli run-metal "DEVICE" examples/elementwise.json examples/inputs.json
+```
+
+Check the reported device, `gpuCompletionConfirmed` and the three values `[0, 6, 12]`. A missing device should stop the run. This small vector test does not qualify GPU inference.
+
+## Earlier CLI and Python previews
+
 For the detailed alpha.6 tutorial, Python/C examples and diagrams, read
 [Programming with HyperL](PROGRAMMING_GUIDE.md). See also
 [build/test](BUILD_AND_TEST.md), [troubleshooting](TROUBLESHOOTING.md),
@@ -308,6 +335,20 @@ comparison, confirmed completion and expected overflow rejection. See the
 [Metal build/CLI/GUI and Radeon Terminal test guide](MACOS_METAL.md). Use corrected
 source after alpha.4; the published alpha.4 archives precede the JSON contract fix.
 Source emission, hardware discovery and CPU checks do not establish GPU execution.
+
+## Check Python input before launching a native job
+
+For a platform wheel built with a bundled CPU library, run this in a fresh Python environment.
+
+```python
+from hyperl import NativeCpu, f32, weighted_relu
+cpu = NativeCpu.bundled()
+print(list(weighted_relu(cpu, f32([-1, 2, 3]), f32([2, 3, 4]))))
+```
+
+The result should be `[0.0, 6.0, 12.0]`. For a source build, pass your absolute reviewed CPU library path to `NativeCpu(...)`.
+
+Supply between 1 and 262,144 finite values per input. Convert raw bytes, including `bytearray`, to a numeric sequence with an explicit element format first. Keep the input stable until the call returns. If the length changes between planning and copying, make a fresh snapshot and retry. For a memory refusal, reduce the batch size before increasing the budget. A failed call publishes no partial vector.
 
 ## 6. Embed the portable C SDK
 

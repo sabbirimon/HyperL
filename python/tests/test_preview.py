@@ -65,6 +65,18 @@ class NativeTests(unittest.TestCase):
             positive_sum(self.cpu, f32([1]), cancelled=interrupt)
         self.assertEqual([2], list(positive_sum(self.cpu, f32([2]))))
 
+    def test_reject_resize_between_plan_and_native_snapshot(self):
+        class Resizing(dict):
+            reads = 0
+
+            def __getitem__(self, key):
+                self.reads += 1
+                return f32([2] if self.reads == 1 else [3, 4])
+
+        with self.assertRaisesRegex(ValueError, "length changed"):
+            self.cpu.execute(recipe_program("sum"), Resizing(x=None))
+        self.assertEqual([2], list(self.cpu.execute(recipe_program("sum"), {"x": f32([2])})))
+
     def test_retained_bound_before_copies(self):
         value = array("f", [1]) * 262144
         graph = Program(("x", "w", "z", "q"), (Step("p", "relu", ("x",)),), "p")
@@ -122,6 +134,23 @@ class NativeTests(unittest.TestCase):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_bounded_conversion_rejects_inconsistent_lengths(self):
+        class TooLong(list):
+            def __iter__(self):
+                yield 2
+                yield 3
+                raise AssertionError("conversion read past the first unexpected value")
+
+        class TooShort(list):
+            def __iter__(self):
+                return iter(())
+
+        for values in (TooLong([2]), TooShort([2])):
+            with self.assertRaisesRegex(ValueError, "length changed"):
+                f32(values)
+        with self.assertRaises(TypeError):
+            f32(bytearray([0, 0, 128, 63]))
+        self.assertEqual([1, 2], list(f32(range(1, 3))))
     def test_invalid_program_and_explicit_binary_selection(self):
         with self.assertRaises(ValueError):
             NativeCpu("relative-library")
