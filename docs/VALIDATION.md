@@ -1,5 +1,21 @@
 # Standalone alpha validation
 
+## Studio release verification · 20 December 2026
+
+The [16 December release](https://github.com/sabbirimon/HyperL/releases/tag/studio-2026.12.16) contained four desktop archives, an Intel Mac SDK, an Android CPU diagnostic and the checksum file. All seven local copies matched the GitHub asset sizes and SHA-256 digests. The six payload hashes also matched the checksum file. Desktop publisher signatures and Apple notarization remain outstanding.
+
+On Intel macOS 15.8.4 the extracted Studio CPU check generated “Four” for its arithmetic prompt. A clean CMake consumer of the separate SDK returned `[0, 6, 12]` from C and `31` from C++20. Explicit Metal runs of the vector graph returned the same three values on Intel UHD Graphics 630 and AMD Radeon Pro 560X. Each reported GPU completion. A nonexistent device exited with status 1 without fallback. [Reproduction steps](USER_GUIDE.md#check-studio-and-the-intel-mac-sdk).
+
+These results cover the released Intel Mac artifacts. The other platforms received integrity checks only during this review. The Python changes below are separate from the published Studio archives.
+
+## Python input and packaging checks · 20 December 2026
+
+The Intel Mac running macOS 15.8.4 and Python 3.12 passed 3 native CTest cases, 11 Python bridge checks and 120 deterministic NumPy comparison graphs. The CUDA rejection path passed. The physical CUDA test was skipped. A clean environment passed all 3 bundled-wheel checks. Two publication tests verified recovery from an interrupted write and preservation of a competing build.
+
+Run `python python/tests/test_preview.py --library /absolute/path/to/library` and `python scripts/test_build_native_wheel.py` after building the CPU library. Test the platform wheel in a fresh environment with `python -I python/tests/test_bundled.py`. On an Intel Mac where Python reports 10.16 despite a current macOS installation, compare `sw_vers -productVersion` and `python -c "import platform; print(platform.mac_ver()[0])"`. If compatibility reporting hides the real version, run pip with `SYSTEM_VERSION_COMPAT=0` in that shell.
+
+The graph language and native ABI are unchanged. Apple Silicon, Linux, Windows, mobile hardware and accelerator execution still need separate qualification for this revision. Install the previous verified wheel in a fresh environment to roll back.
+
 ## Quantum, hashing and documentation increment — 2026-10-24
 
 Final local `test installDist distZip distTar` passes in **25 seconds**:

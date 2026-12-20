@@ -35,6 +35,16 @@ def platform_tag():
     return sysconfig.get_platform().replace('-', '_').replace('.', '_')
 
 
+def publish_wheel(staged, output):
+    """Publish without replacing another build or deleting its temporary file."""
+    # The final hard link must be on the destination filesystem. Only remove
+    # files under the staging directory created by this invocation.
+    with tempfile.TemporaryDirectory(prefix='.hyperl-wheel-', dir=output.parent) as folder:
+        private = Path(folder) / output.name
+        shutil.copyfile(staged, private)
+        os.link(private, output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', type=Path, required=True)
@@ -90,14 +100,7 @@ def main():
                 wheel.writestr(name, data)
             wheel.writestr('hyperl/_native/' + library.name, library.read_bytes())
             wheel.writestr('hyperl/_native/manifest.json', json.dumps(record, indent=2) + '\n')
-        # Atomic no-overwrite publication in the selected output directory.
-        private = args.output / ('.' + output.name + '.tmp')
-        try:
-            with private.open('xb') as file:
-                file.write(staged.read_bytes())
-            os.link(private, output)
-        finally:
-            private.unlink(missing_ok=True)
+        publish_wheel(staged, output)
         print(json.dumps({'wheel': str(output), 'sha256': hashlib.sha256(output.read_bytes()).hexdigest(),
                           'platform': tag, 'uploaded': False}))
 
